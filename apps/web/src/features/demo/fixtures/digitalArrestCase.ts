@@ -296,7 +296,7 @@ export const DIGITAL_ARREST_DEMO_FIXTURE: DemoFixtureData = {
   },
 
   report: {
-    id: 'r0000000-0000-4000-8000-000000000001',
+    id: 'd0000000-0000-4000-8000-000000000001',
     caseId: CASE_ID,
     version: 1,
     redactionProfile: {
