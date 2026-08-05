@@ -1,0 +1,67 @@
+@import '@fontsource/newsreader/400.css';
+@import '@fontsource/newsreader/400-italic.css';
+@import '@fontsource/newsreader/600.css';
+@import '@fontsource/newsreader/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/700.css';
+@import '@fontsource/caveat/400.css';
+@import '@fontsource/caveat/700.css';
+
+:root {
+  /* Canvas and Paper Surfaces */
+  --satark-canvas: #f5f0e6;
+  --satark-canvas-subtle: #ede6d8;
+  --satark-paper-elevated: #fbf8f1;
+  --satark-paper-pure: #ffffff;
+  --satark-paper-muted: #f0ebe0;
+
+  /* Ink & Typography */
+  --satark-ink: #171714;
+  --satark-ink-secondary: #4a4843;
+  --satark-ink-muted: #78756d;
+  --satark-ink-faint: #a8a49a;
+
+  /* Borders & Dividers */
+  --satark-border: #d9d1c3;
+  --satark-border-subtle: #e6dfd3;
+  --satark-border-strong: #b8ad9b;
+
+  /* Semantic Accent Palette */
+  --satark-signal-orange: #d95e1f;
+  --satark-signal-orange-light: #fbeee7;
+  --satark-signal-orange-border: #f2ba9d;
+
+  --satark-trust-blue: #3569b7;
+  --satark-trust-blue-light: #edf3fb;
+  --satark-trust-blue-border: #acc8ef;
+
+  --satark-caution-amber: #b97816;
+  --satark-caution-amber-light: #fcf4e8;
+  --satark-caution-amber-border: #e6ca9d;
+
+  --satark-verified-green: #3d7b58;
+  --satark-verified-green-light: #edf6f1;
+  --satark-verified-green-border: #a9d4bd;
+
+  --satark-danger: #b94b3f;
+  --satark-danger-light: #fbeeed;
+  --satark-danger-border: #f0b7b1;
+
+  --satark-highlight: #fee79a;
+
+  /* Font Families */
+  --font-serif: 'Newsreader', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-handwriting: 'Caveat', cursive;
+
+  /* Durations & Timing */
+  --duration-fast: 140ms;
+  --duration-base: 240ms;
+  --duration-slow: 480ms;
+}

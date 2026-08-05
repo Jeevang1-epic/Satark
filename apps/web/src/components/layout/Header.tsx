@@ -1,30 +1,47 @@
-import { SunMedium } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Play } from 'lucide-react';
+import { SatarkWordmark } from '../brand/SatarkWordmark';
+import { Button } from '../ui/Button';
 
-export function Header() {
+export const Header: React.FC = () => {
   return (
-    <header className="border-b border-[#E7E2D6] bg-[#FAF8F3]/80 backdrop-blur-xs sticky top-0 z-50">
+    <header className="border-b border-[var(--satark-border)] bg-[var(--satark-canvas)]/90 backdrop-blur-sm sticky top-0 z-50 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 group">
-          <div className="flex items-center gap-1.5">
-            <span className="font-serif-title text-2xl font-bold tracking-tight text-[#1C1917]">
-              Satark
-            </span>
-            <SunMedium className="w-5 h-5 text-[#C85A17] transition-transform group-hover:rotate-45" />
-          </div>
-          <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-[#EAE5D9] text-[#57534E] ml-1">
-            Evidence Intelligence OS
-          </span>
-        </Link>
+        <SatarkWordmark size="md" showTagline={false} />
 
-        <div className="flex items-center gap-4 text-xs">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EBF7EE] text-[#15803D] font-medium border border-[#CDEED5]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#15803D] animate-pulse"></span>
-            Phase 1 Foundation
-          </span>
-          <span className="text-[#78716C] font-mono-code text-[11px]">v0.1.0</span>
+        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--satark-ink-secondary)]">
+          <a
+            href="/#how-it-works"
+            className="hover:text-[var(--satark-ink)] transition-colors focus:outline-none focus-visible:underline"
+          >
+            How it works
+          </a>
+          <a
+            href="/#trust"
+            className="hover:text-[var(--satark-ink)] transition-colors focus:outline-none focus-visible:underline"
+          >
+            Trust
+          </a>
+          <Link
+            to="/privacy"
+            className="hover:text-[var(--satark-ink)] transition-colors focus:outline-none focus-visible:underline"
+          >
+            Privacy
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          <Button
+            to="/demo"
+            variant="primary"
+            size="sm"
+            icon={<Play className="w-3.5 h-3.5 fill-current text-[var(--satark-signal-orange)]" />}
+            iconPosition="left"
+          >
+            Run Demo Case
+          </Button>
         </div>
       </div>
     </header>
   );
-}
+};

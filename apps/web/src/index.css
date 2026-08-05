@@ -1,42 +1,112 @@
+@import './styles/tokens.css';
 @import 'tailwindcss';
 
+@theme {
+  --color-canvas: var(--satark-canvas);
+  --color-canvas-subtle: var(--satark-canvas-subtle);
+  --color-paper: var(--satark-paper-elevated);
+  --color-paper-pure: var(--satark-paper-pure);
+  --color-paper-muted: var(--satark-paper-muted);
+
+  --color-ink: var(--satark-ink);
+  --color-ink-secondary: var(--satark-ink-secondary);
+  --color-ink-muted: var(--satark-ink-muted);
+  --color-ink-faint: var(--satark-ink-faint);
+
+  --color-quiet-border: var(--satark-border);
+  --color-quiet-border-subtle: var(--satark-border-subtle);
+  --color-quiet-border-strong: var(--satark-border-strong);
+
+  --color-signal-orange: var(--satark-signal-orange);
+  --color-signal-orange-light: var(--satark-signal-orange-light);
+  --color-signal-orange-border: var(--satark-signal-orange-border);
+
+  --color-trust-blue: var(--satark-trust-blue);
+  --color-trust-blue-light: var(--satark-trust-blue-light);
+  --color-trust-blue-border: var(--satark-trust-blue-border);
+
+  --color-caution-amber: var(--satark-caution-amber);
+  --color-caution-amber-light: var(--satark-caution-amber-light);
+  --color-caution-amber-border: var(--satark-caution-amber-border);
+
+  --color-verified-green: var(--satark-verified-green);
+  --color-verified-green-light: var(--satark-verified-green-light);
+  --color-verified-green-border: var(--satark-verified-green-border);
+
+  --color-muted-danger: var(--satark-danger);
+  --color-muted-danger-light: var(--satark-danger-light);
+  --color-muted-danger-border: var(--satark-danger-border);
+
+  --color-highlight: var(--satark-highlight);
+
+  --font-serif: var(--font-serif);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-handwriting: var(--font-handwriting);
+}
+
 @layer base {
-  :root {
-    --bg-primary: #f8f6f0;
-    --bg-surface: #ffffff;
-    --bg-card: #fbf9f4;
-    --text-primary: #1c1917;
-    --text-secondary: #57534e;
-    --text-muted: #78716c;
-    --accent-copper: #c85a17;
-    --accent-copper-hover: #b24d10;
-    --border-warm: #e7e2d6;
-    --border-card: #ece7db;
-    --status-green: #15803d;
-    --status-red: #b91c1c;
+  * {
+    border-color: var(--satark-border-subtle);
   }
 
   body {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    font-family:
-      'Plus Jakarta Sans',
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      Roboto,
-      sans-serif;
+    background-color: var(--satark-canvas);
+    color: var(--satark-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--satark-ink);
   }
 }
 
-.font-serif-title {
-  font-family: 'Instrument Serif', Georgia, serif;
+/* Custom Paper Surface Utilities */
+.paper-card {
+  background-color: var(--satark-paper-elevated);
+  border: 1px solid var(--satark-border);
+  box-shadow:
+    0 1px 3px rgba(23, 23, 20, 0.04),
+    0 4px 12px rgba(23, 23, 20, 0.02);
+  border-radius: 0.75rem;
 }
 
-.font-handwritten {
-  font-family: 'Caveat', cursive;
+.paper-sheet {
+  background-color: var(--satark-paper-pure);
+  border: 1px solid var(--satark-border-subtle);
+  box-shadow:
+    0 2px 8px rgba(23, 23, 20, 0.06),
+    0 12px 24px rgba(23, 23, 20, 0.04);
+  border-radius: 0.5rem;
 }
 
-.font-mono-code {
-  font-family: 'JetBrains Mono', monospace;
+.paper-highlight {
+  background-color: rgba(254, 231, 154, 0.45);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  font-weight: 500;
+}
+
+.ink-border-b {
+  border-bottom: 1.5px solid var(--satark-ink);
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-annotation {
+  font-family: var(--font-handwriting);
+}
+
+.font-code {
+  font-family: var(--font-mono);
 }
