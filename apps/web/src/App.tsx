@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import { Header } from './components/layout/Header';
 import { HomePage } from './pages/HomePage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { DemoPage } from './pages/DemoPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { MotionProvider } from './components/motion/MotionProvider';
 
@@ -13,6 +14,7 @@ export function App() {
         <main className="flex-1 w-full mx-auto">
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/demo" element={<DemoPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
