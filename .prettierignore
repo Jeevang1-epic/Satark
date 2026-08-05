@@ -1,0 +1,5 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+Satark_Project_Control_Pack/
