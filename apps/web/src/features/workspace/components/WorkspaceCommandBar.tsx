@@ -1,11 +1,12 @@
 import React from 'react';
 import { ShieldAlert, Lock, FileText, RotateCcw } from 'lucide-react';
-import { Badge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
+import { Badge } from '../../../components/ui/Badge.js';
+import { Button } from '../../../components/ui/Button.js';
 
 interface WorkspaceCommandBarProps {
   title: string;
-  isDemo?: boolean;
+  isDemo?: boolean | undefined;
+  liveModeLabel?: string | undefined;
   onOpenDossier: () => void;
   onResetCase?: (() => void) | undefined;
 }
@@ -13,6 +14,7 @@ interface WorkspaceCommandBarProps {
 export const WorkspaceCommandBar: React.FC<WorkspaceCommandBarProps> = ({
   title,
   isDemo = true,
+  liveModeLabel,
   onOpenDossier,
   onResetCase,
 }) => {
@@ -28,6 +30,21 @@ export const WorkspaceCommandBar: React.FC<WorkspaceCommandBarProps> = ({
           {isDemo && (
             <Badge variant="demo" size="sm">
               Seeded demo — no live analysis performed
+            </Badge>
+          )}
+
+          {!isDemo && liveModeLabel && (
+            <Badge
+              variant={
+                liveModeLabel.includes('completed')
+                  ? 'verified'
+                  : liveModeLabel.includes('failed')
+                    ? 'danger'
+                    : 'caution'
+              }
+              size="sm"
+            >
+              {liveModeLabel}
             </Badge>
           )}
 

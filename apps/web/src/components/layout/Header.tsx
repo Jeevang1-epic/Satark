@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Play } from 'lucide-react';
-import { SatarkWordmark } from '../brand/SatarkWordmark';
-import { Button } from '../ui/Button';
+import { Play, UploadCloud } from 'lucide-react';
+import { SatarkWordmark } from '../brand/SatarkWordmark.js';
+import { Button } from '../ui/Button.js';
 
 export const Header: React.FC = () => {
   return (
@@ -23,6 +23,12 @@ export const Header: React.FC = () => {
             Trust
           </a>
           <Link
+            to="/check"
+            className="hover:text-[var(--satark-ink)] transition-colors focus:outline-none focus-visible:underline font-semibold text-[var(--color-accent-amber)]"
+          >
+            Live Ingestion
+          </Link>
+          <Link
             to="/privacy"
             className="hover:text-[var(--satark-ink)] transition-colors focus:outline-none focus-visible:underline"
           >
@@ -31,6 +37,15 @@ export const Header: React.FC = () => {
         </nav>
 
         <div className="flex items-center gap-3">
+          <Button
+            to="/check"
+            variant="outline"
+            size="sm"
+            icon={<UploadCloud className="w-3.5 h-3.5" />}
+            iconPosition="left"
+          >
+            New Live Case
+          </Button>
           <Button
             to="/demo"
             variant="primary"

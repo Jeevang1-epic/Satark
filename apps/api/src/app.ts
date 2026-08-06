@@ -5,6 +5,8 @@ import { requestIdMiddleware } from './middleware/requestId.js';
 import { httpLogger } from './middleware/redactLogger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { healthRouter } from './modules/health/health.router.js';
+import { casesRouter } from './modules/cases/cases.router.js';
+import { evidenceRouter } from './modules/evidence/evidence.router.js';
 
 export function createApp() {
   const app = express();
@@ -32,6 +34,8 @@ export function createApp() {
 
   // Routes
   app.use('/api/v1', healthRouter);
+  app.use('/api/v1/cases', casesRouter);
+  app.use('/api/v1/evidence', evidenceRouter);
 
   // Global Error Handler
   app.use(errorHandler);

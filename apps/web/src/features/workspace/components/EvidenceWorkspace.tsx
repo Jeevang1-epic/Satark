@@ -10,12 +10,17 @@ import { EvidenceFieldAnchor } from '@satark/contracts';
 
 interface EvidenceWorkspaceProps {
   fixture: DemoFixtureData;
+  liveModeLabel?: string | undefined;
   onResetCase?: (() => void) | undefined;
 }
 
 type MobileTab = 'evidence' | 'inspection' | 'mismatch' | 'actions';
 
-export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({ fixture, onResetCase }) => {
+export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
+  fixture,
+  liveModeLabel,
+  onResetCase,
+}) => {
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string>(
     fixture.evidenceItems[0]?.id || '',
   );
@@ -63,6 +68,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({ fixture, o
       <WorkspaceCommandBar
         title={fixture.caseRecord.title}
         isDemo={fixture.caseRecord.mode === 'demo'}
+        liveModeLabel={liveModeLabel}
         onOpenDossier={() => setIsDossierOpen(true)}
         onResetCase={onResetCase}
       />

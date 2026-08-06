@@ -8,3 +8,5 @@ export * from './entities/finding.js';
 export * from './entities/contradiction.js';
 export * from './entities/assessment.js';
 export * from './entities/report.js';
+export * from './entities/upi.js';
+export * from './entities/analysis.js';

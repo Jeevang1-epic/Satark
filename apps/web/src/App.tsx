@@ -1,10 +1,12 @@
 import { Routes, Route } from 'react-router-dom';
-import { Header } from './components/layout/Header';
-import { HomePage } from './pages/HomePage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { DemoPage } from './pages/DemoPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { MotionProvider } from './components/motion/MotionProvider';
+import { Header } from './components/layout/Header.js';
+import { HomePage } from './pages/HomePage.js';
+import { PrivacyPage } from './pages/PrivacyPage.js';
+import { DemoPage } from './pages/DemoPage.js';
+import { CheckPage } from './pages/CheckPage.js';
+import { LiveCasePage } from './pages/LiveCasePage.js';
+import { NotFoundPage } from './pages/NotFoundPage.js';
+import { MotionProvider } from './components/motion/MotionProvider.js';
 
 export function App() {
   return (
@@ -15,6 +17,8 @@ export function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/demo" element={<DemoPage />} />
+            <Route path="/check" element={<CheckPage />} />
+            <Route path="/cases/:caseId" element={<LiveCasePage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

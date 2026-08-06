@@ -4,21 +4,21 @@ export interface RichEvidenceItem extends EvidenceItem {
   title: string;
   subtitle: string;
   sourceLabel: string;
-  previewUrl?: string;
+  previewUrl?: string | undefined;
   details: {
-    sender?: string;
-    claimedAgency?: string;
-    urgencyLevel?: 'high' | 'critical';
-    audioDuration?: string;
-    audioTranscript?: string;
-    decodedUpiUri?: string;
-    vpa?: string;
-    payeeName?: string;
-    amount?: string;
-    note?: string;
-    documentPages?: number;
-    documentText?: string;
-    sealStatus?: string;
+    sender?: string | undefined;
+    claimedAgency?: string | undefined;
+    urgencyLevel?: ('high' | 'critical') | undefined;
+    audioDuration?: string | undefined;
+    audioTranscript?: string | undefined;
+    decodedUpiUri?: string | undefined;
+    vpa?: string | undefined;
+    payeeName?: string | undefined;
+    amount?: string | undefined;
+    note?: string | undefined;
+    documentPages?: number | undefined;
+    documentText?: string | undefined;
+    sealStatus?: string | undefined;
   };
 }
 

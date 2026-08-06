@@ -17,3 +17,16 @@ export interface ApiResponseEnvelope<T> {
   data: T;
   meta: ApiResponseMeta;
 }
+
+export function createSuccessEnvelope<T>(
+  data: T,
+  requestId = 'req_' + crypto.randomUUID(),
+): ApiResponseEnvelope<T> {
+  return {
+    data,
+    meta: {
+      requestId,
+      timestamp: new Date().toISOString(),
+    },
+  };
+}

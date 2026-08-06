@@ -11,7 +11,11 @@ export const ApiErrorCodeSchema = z.enum([
   'UNSUPPORTED_MEDIA_TYPE',
   'RATE_LIMITED',
   'ANALYSIS_FAILED',
+  'INTERNAL_ERROR',
   'INTERNAL_SERVER_ERROR',
+  'SERVICE_UNAVAILABLE',
+  'STORAGE_ERROR',
+  'LIMIT_EXCEEDED',
 ]);
 
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;
@@ -19,7 +23,7 @@ export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;
 export const ApiErrorDetailSchema = z.object({
   code: ApiErrorCodeSchema,
   message: z.string(),
-  fieldErrors: z.record(z.array(z.string())).optional(),
+  fieldErrors: z.record(z.unknown()).optional(),
 });
 
 export type ApiErrorDetail = z.infer<typeof ApiErrorDetailSchema>;
@@ -30,3 +34,22 @@ export const ApiErrorEnvelopeSchema = z.object({
 });
 
 export type ApiErrorEnvelope = z.infer<typeof ApiErrorEnvelopeSchema>;
+
+export function createErrorEnvelope(
+  code: ApiErrorCode,
+  message: string,
+  fieldErrors?: Record<string, unknown>,
+  requestId = 'req_' + crypto.randomUUID(),
+): ApiErrorEnvelope {
+  return {
+    error: {
+      code,
+      message,
+      ...(fieldErrors ? { fieldErrors } : {}),
+    },
+    meta: {
+      requestId,
+      timestamp: new Date().toISOString(),
+    },
+  };
+}
