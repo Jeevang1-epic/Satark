@@ -1,14 +1,34 @@
-import React from 'react';
-import { MessageSquare, AlertTriangle } from 'lucide-react';
+import React, { useRef, useEffect } from 'react';
+import { MessageSquare, AlertTriangle, Sparkles } from 'lucide-react';
 import { RichEvidenceItem } from '../../../demo/fixtures/digitalArrestCase';
 import { PaperSurface } from '../../../../components/ui/PaperSurface';
 import { Badge } from '../../../../components/ui/Badge';
+import { EvidenceFieldAnchor } from '@satark/contracts';
 
 interface MessageEvidenceViewProps {
   item: RichEvidenceItem;
+  highlightedAnchor?: EvidenceFieldAnchor | null | undefined;
+  onReturnToContradiction?: (() => void) | undefined;
 }
 
-export const MessageEvidenceView: React.FC<MessageEvidenceViewProps> = ({ item }) => {
+export const MessageEvidenceView: React.FC<MessageEvidenceViewProps> = ({
+  item,
+  highlightedAnchor,
+  onReturnToContradiction,
+}) => {
+  const isAgencyHighlighted = highlightedAnchor === 'claimedAgency';
+  const isDeadlineHighlighted = highlightedAnchor === 'deadline';
+  const isHighlighted = isAgencyHighlighted || isDeadlineHighlighted;
+
+  const targetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isHighlighted && targetRef.current) {
+      targetRef.current.focus();
+      targetRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [isHighlighted]);
+
   return (
     <div className="space-y-4">
       {/* Evidence Header */}
@@ -24,10 +44,31 @@ export const MessageEvidenceView: React.FC<MessageEvidenceViewProps> = ({ item }
             </span>
           </div>
         </div>
-        <Badge variant="signal" size="sm">
-          High Pressure
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="signal" size="sm">
+            High Pressure
+          </Badge>
+        </div>
       </div>
+
+      {/* Return to Contradiction Navigation Bar (if highlighted) */}
+      {isHighlighted && onReturnToContradiction && (
+        <div className="p-2.5 rounded-lg bg-[var(--satark-signal-orange-light)] border border-[var(--satark-signal-orange-border)] flex items-center justify-between text-xs">
+          <div className="flex items-center gap-1.5 font-mono text-[var(--satark-signal-orange-dark)]">
+            <Sparkles className="w-4 h-4 text-[var(--satark-signal-orange)]" />
+            <span className="font-semibold">
+              Linked Source Anchor:{' '}
+              {isAgencyHighlighted ? 'Claimed Organization' : 'Payment Deadline'}
+            </span>
+          </div>
+          <button
+            onClick={onReturnToContradiction}
+            className="px-2.5 py-1 rounded bg-white text-[var(--satark-ink)] border border-[var(--satark-border-strong)] hover:bg-[var(--satark-paper-muted)] font-mono text-[11px] font-semibold transition-colors cursor-pointer"
+          >
+            &larr; Return to Mismatch
+          </button>
+        </div>
+      )}
 
       {/* WhatsApp Message Preview Card */}
       <PaperSurface
@@ -41,7 +82,16 @@ export const MessageEvidenceView: React.FC<MessageEvidenceViewProps> = ({ item }
         </div>
 
         {/* Message Bubble */}
-        <div className="p-4 rounded-xl bg-white border border-[#E5E0D4] shadow-xs text-xs sm:text-sm text-[var(--satark-ink)] leading-relaxed space-y-2">
+        <div
+          ref={targetRef}
+          tabIndex={0}
+          aria-label="WhatsApp message content"
+          className={`p-4 rounded-xl bg-white border text-xs sm:text-sm text-[var(--satark-ink)] leading-relaxed space-y-2 transition-all ${
+            isHighlighted
+              ? 'border-2 border-[var(--satark-signal-orange)] bg-[var(--satark-signal-orange-light)]/20 shadow-sm'
+              : 'border-[#E5E0D4]'
+          }`}
+        >
           <p>
             <span className="paper-highlight font-bold text-[var(--satark-ink)]">
               FINAL WARNING: Case Ref #ND-4892/2026.
@@ -67,13 +117,25 @@ export const MessageEvidenceView: React.FC<MessageEvidenceViewProps> = ({ item }
 
         {/* Extracted Facts Footnote */}
         <div className="mt-4 pt-3 border-t border-[var(--satark-border-subtle)] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="p-2.5 rounded bg-white border border-[var(--satark-border-subtle)] space-y-1">
+          <div
+            className={`p-2.5 rounded bg-white border space-y-1 transition-all ${
+              isAgencyHighlighted
+                ? 'border-2 border-[var(--satark-signal-orange)] bg-[var(--satark-signal-orange-light)]/40'
+                : 'border-[var(--satark-border-subtle)]'
+            }`}
+          >
             <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
               Claimed Organization
             </span>
             <p className="font-semibold text-[var(--satark-ink)]">{item.details.claimedAgency}</p>
           </div>
-          <div className="p-2.5 rounded bg-white border border-[var(--satark-border-subtle)] space-y-1">
+          <div
+            className={`p-2.5 rounded bg-white border space-y-1 transition-all ${
+              isDeadlineHighlighted
+                ? 'border-2 border-[var(--satark-signal-orange)] bg-[var(--satark-signal-orange-light)]/40'
+                : 'border-[var(--satark-border-subtle)]'
+            }`}
+          >
             <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
               Demanded Penalty
             </span>

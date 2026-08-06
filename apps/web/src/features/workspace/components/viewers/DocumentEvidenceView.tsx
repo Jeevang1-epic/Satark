@@ -1,14 +1,36 @@
-import React from 'react';
-import { FileText, ShieldX, Stamp } from 'lucide-react';
+import React, { useRef, useEffect } from 'react';
+import { FileText, ShieldX, Stamp, Sparkles } from 'lucide-react';
 import { RichEvidenceItem } from '../../../demo/fixtures/digitalArrestCase';
 import { PaperSurface } from '../../../../components/ui/PaperSurface';
 import { Badge } from '../../../../components/ui/Badge';
+import { EvidenceFieldAnchor } from '@satark/contracts';
 
 interface DocumentEvidenceViewProps {
   item: RichEvidenceItem;
+  highlightedAnchor?: EvidenceFieldAnchor | null | undefined;
+  onReturnToContradiction?: (() => void) | undefined;
 }
 
-export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({ item }) => {
+export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({
+  item,
+  highlightedAnchor,
+  onReturnToContradiction,
+}) => {
+  const isHeaderHighlighted =
+    highlightedAnchor === 'noticeHeader' || highlightedAnchor === 'claimedAgency';
+  const isOrderHighlighted = highlightedAnchor === 'custodyOrder' || highlightedAnchor === 'amount';
+  const isSealHighlighted = highlightedAnchor === 'sealStatus';
+  const isHighlighted = isHeaderHighlighted || isOrderHighlighted || isSealHighlighted;
+
+  const targetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isHighlighted && targetRef.current) {
+      targetRef.current.focus();
+      targetRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [isHighlighted]);
+
   return (
     <div className="space-y-4">
       {/* Evidence Header */}
@@ -24,10 +46,35 @@ export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({ item
             </span>
           </div>
         </div>
-        <Badge variant="caution" size="sm">
-          Unverified Seal
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="caution" size="sm">
+            Unverified Seal
+          </Badge>
+        </div>
       </div>
+
+      {/* Return to Contradiction Navigation Bar (if highlighted) */}
+      {isHighlighted && onReturnToContradiction && (
+        <div className="p-2.5 rounded-lg bg-[var(--satark-signal-orange-light)] border border-[var(--satark-signal-orange-border)] flex items-center justify-between text-xs">
+          <div className="flex items-center gap-1.5 font-mono text-[var(--satark-signal-orange-dark)]">
+            <Sparkles className="w-4 h-4 text-[var(--satark-signal-orange)]" />
+            <span className="font-semibold">
+              Linked Source Anchor:{' '}
+              {isHeaderHighlighted
+                ? 'Official Header Claim'
+                : isOrderHighlighted
+                  ? 'Digital Custody Order'
+                  : 'Seal Geometry Audit'}
+            </span>
+          </div>
+          <button
+            onClick={onReturnToContradiction}
+            className="px-2.5 py-1 rounded bg-white text-[var(--satark-ink)] border border-[var(--satark-border-strong)] hover:bg-[var(--satark-paper-muted)] font-mono text-[11px] font-semibold transition-colors cursor-pointer"
+          >
+            &larr; Return to Mismatch
+          </button>
+        </div>
+      )}
 
       {/* Simulated Document Sheet */}
       <PaperSurface
@@ -36,7 +83,15 @@ export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({ item
         className="bg-white border-2 border-[var(--satark-border-strong)] shadow-lg relative font-serif text-[var(--satark-ink)] space-y-6"
       >
         {/* Document Official Header */}
-        <div className="text-center space-y-1 pb-4 border-b-2 border-double border-[var(--satark-ink)]">
+        <div
+          ref={isHeaderHighlighted ? targetRef : undefined}
+          tabIndex={isHeaderHighlighted ? 0 : undefined}
+          className={`text-center space-y-1 pb-4 border-b-2 border-double border-[var(--satark-ink)] transition-all ${
+            isHeaderHighlighted
+              ? 'bg-[var(--satark-signal-orange-light)]/20 p-3 rounded-lg border-2 border-[var(--satark-signal-orange)]'
+              : ''
+          }`}
+        >
           <div className="flex justify-center mb-1">
             <div className="w-12 h-12 rounded-full border-2 border-[var(--satark-ink)] flex items-center justify-center font-bold text-xs uppercase tracking-tighter">
               SEAL
@@ -54,7 +109,15 @@ export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({ item
         </div>
 
         {/* Notice Body */}
-        <div className="space-y-3 text-xs leading-relaxed font-sans text-[var(--satark-ink-secondary)]">
+        <div
+          ref={isOrderHighlighted ? targetRef : undefined}
+          tabIndex={isOrderHighlighted ? 0 : undefined}
+          className={`space-y-3 text-xs leading-relaxed font-sans text-[var(--satark-ink-secondary)] transition-all ${
+            isOrderHighlighted
+              ? 'bg-[var(--satark-signal-orange-light)]/20 p-3 rounded-lg border-2 border-[var(--satark-signal-orange)]'
+              : ''
+          }`}
+        >
           <p className="font-bold text-[var(--satark-ink)] uppercase text-[11px]">
             NOTICE OF IMMEDIATE DIGITAL CUSTODY &amp; ACCOUNT ATTACHMENT
           </p>
@@ -79,7 +142,15 @@ export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({ item
         </div>
 
         {/* Seal Stamp Audit */}
-        <div className="pt-4 border-t border-[var(--satark-border-subtle)] flex items-center justify-between">
+        <div
+          ref={isSealHighlighted ? targetRef : undefined}
+          tabIndex={isSealHighlighted ? 0 : undefined}
+          className={`pt-4 border-t border-[var(--satark-border-subtle)] flex items-center justify-between transition-all ${
+            isSealHighlighted
+              ? 'bg-[var(--satark-danger-light)] p-2 rounded border-2 border-[var(--satark-danger)]'
+              : ''
+          }`}
+        >
           <div className="flex items-center gap-2 text-xs font-mono text-[var(--satark-danger)]">
             <Stamp className="w-4 h-4" />
             <span>Seal Status: Synthetic / Irregular Geometry</span>

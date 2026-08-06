@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Layers, Eye, GitCompare, ShieldCheck } from 'lucide-react';
 import { DemoFixtureData, RichEvidenceItem } from '../../demo/fixtures/digitalArrestCase';
 import { WorkspaceCommandBar } from './WorkspaceCommandBar';
@@ -6,6 +6,7 @@ import { EvidenceNavigator } from './EvidenceNavigator';
 import { EvidenceCanvas } from './EvidenceCanvas';
 import { IntelligenceRail } from './IntelligenceRail';
 import { DossierModal } from './DossierModal';
+import { EvidenceFieldAnchor } from '@satark/contracts';
 
 interface EvidenceWorkspaceProps {
   fixture: DemoFixtureData;
@@ -18,6 +19,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({ fixture, o
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string>(
     fixture.evidenceItems[0]?.id || '',
   );
+  const [highlightedAnchor, setHighlightedAnchor] = useState<EvidenceFieldAnchor | null>(null);
   const [isDossierOpen, setIsDossierOpen] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('inspection');
 
@@ -25,10 +27,35 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({ fixture, o
     fixture.evidenceItems.find((item: RichEvidenceItem) => item.id === selectedEvidenceId) ||
     fixture.evidenceItems[0]!;
 
-  const handleSelectEvidenceById = (id: string) => {
-    setSelectedEvidenceId(id);
-    setActiveMobileTab('inspection');
+  const evidenceIds = {
+    whatsappId: fixture.evidenceItems.find((i) => i.kind === 'text')?.id || '',
+    audioId: fixture.evidenceItems.find((i) => i.kind === 'audio')?.id || '',
+    noticeId: fixture.evidenceItems.find((i) => i.kind === 'pdf')?.id || '',
+    qrId: fixture.evidenceItems.find((i) => i.kind === 'qr')?.id || '',
   };
+
+  const handleSelectEvidenceById = useCallback((id: string, anchor?: EvidenceFieldAnchor) => {
+    setSelectedEvidenceId(id);
+    setHighlightedAnchor(anchor || null);
+    setActiveMobileTab('inspection');
+  }, []);
+
+  const handleNavigateToSource = useCallback(
+    (evidenceId: string, fieldAnchor?: EvidenceFieldAnchor) => {
+      setSelectedEvidenceId(evidenceId);
+      setHighlightedAnchor(fieldAnchor || null);
+      setActiveMobileTab('inspection');
+    },
+    [],
+  );
+
+  const handleReturnToContradiction = useCallback(() => {
+    setHighlightedAnchor(null);
+    const element = document.getElementById('mismatch-comparison-root');
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
 
   return (
     <div className="min-h-[calc(100vh-80px)] flex flex-col bg-[var(--satark-canvas)]">
@@ -100,13 +127,22 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({ fixture, o
             <EvidenceNavigator
               items={fixture.evidenceItems}
               selectedId={selectedItem.id}
-              onSelectItem={setSelectedEvidenceId}
+              onSelectItem={(id) => {
+                setSelectedEvidenceId(id);
+                setHighlightedAnchor(null);
+              }}
             />
           </div>
 
           {/* Center Canvas: Evidence & Mismatch Viewers (6 cols) */}
           <div className="col-span-6 space-y-6">
-            <EvidenceCanvas selectedItem={selectedItem} />
+            <EvidenceCanvas
+              selectedItem={selectedItem}
+              highlightedAnchor={highlightedAnchor}
+              onNavigateToSource={handleNavigateToSource}
+              onReturnToContradiction={handleReturnToContradiction}
+              evidenceIds={evidenceIds}
+            />
           </div>
 
           {/* Right Rail: Intelligence & Safe Actions (3 cols) */}
@@ -128,15 +164,31 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({ fixture, o
               selectedId={selectedItem.id}
               onSelectItem={(id) => {
                 setSelectedEvidenceId(id);
+                setHighlightedAnchor(null);
                 setActiveMobileTab('inspection');
               }}
             />
           )}
 
-          {activeMobileTab === 'inspection' && <EvidenceCanvas selectedItem={selectedItem} />}
+          {activeMobileTab === 'inspection' && (
+            <EvidenceCanvas
+              selectedItem={selectedItem}
+              highlightedAnchor={highlightedAnchor}
+              onNavigateToSource={handleNavigateToSource}
+              onReturnToContradiction={handleReturnToContradiction}
+              evidenceIds={evidenceIds}
+            />
+          )}
 
           {activeMobileTab === 'mismatch' && (
-            <EvidenceCanvas selectedItem={selectedItem} showMismatchOnly />
+            <EvidenceCanvas
+              selectedItem={selectedItem}
+              showMismatchOnly
+              highlightedAnchor={highlightedAnchor}
+              onNavigateToSource={handleNavigateToSource}
+              onReturnToContradiction={handleReturnToContradiction}
+              evidenceIds={evidenceIds}
+            />
           )}
 
           {activeMobileTab === 'actions' && (

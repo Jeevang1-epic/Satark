@@ -23,9 +23,26 @@ export const TextRangeSchema = z.object({
 
 export type TextRange = z.infer<typeof TextRangeSchema>;
 
+export const EvidenceFieldAnchorSchema = z.enum([
+  'claimedAgency',
+  'amount',
+  'deadline',
+  'audioCoercion',
+  'noticeHeader',
+  'custodyOrder',
+  'sealStatus',
+  'beneficiaryName',
+  'vpa',
+  'paymentAmount',
+]);
+
+export type EvidenceFieldAnchor = z.infer<typeof EvidenceFieldAnchorSchema>;
+
 export const SourceRefSchema = z.object({
   evidenceId: z.string().uuid(),
   sourceType: z.enum(['image', 'audio', 'pdf', 'text', 'qr']),
+  fieldAnchor: EvidenceFieldAnchorSchema.optional(),
+  accessibleLabel: z.string().optional(),
   pageOrTimestamp: z.string().optional(),
   boundingBox: BoundingBoxSchema.optional(),
   textRange: TextRangeSchema.optional(),

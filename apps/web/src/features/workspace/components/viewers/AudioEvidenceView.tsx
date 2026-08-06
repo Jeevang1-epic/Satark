@@ -18,8 +18,8 @@ import { useSpeechSynthesis, SpeechPlaybackStatus } from '../../../../hooks/useS
 
 interface AudioEvidenceViewProps {
   item: RichEvidenceItem;
-  isFieldHighlighted?: boolean;
-  onReturnToContradiction?: () => void;
+  isFieldHighlighted?: boolean | undefined;
+  onReturnToContradiction?: (() => void) | undefined;
 }
 
 export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({

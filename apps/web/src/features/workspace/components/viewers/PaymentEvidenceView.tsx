@@ -1,14 +1,35 @@
-import React from 'react';
-import { QrCode, AlertOctagon, CheckCircle2, User } from 'lucide-react';
+import React, { useRef, useEffect } from 'react';
+import { QrCode, AlertOctagon, CheckCircle2, User, Sparkles } from 'lucide-react';
 import { RichEvidenceItem } from '../../../demo/fixtures/digitalArrestCase';
 import { PaperSurface } from '../../../../components/ui/PaperSurface';
 import { Badge } from '../../../../components/ui/Badge';
+import { EvidenceFieldAnchor } from '@satark/contracts';
 
 interface PaymentEvidenceViewProps {
   item: RichEvidenceItem;
+  highlightedAnchor?: EvidenceFieldAnchor | null | undefined;
+  onReturnToContradiction?: (() => void) | undefined;
 }
 
-export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({ item }) => {
+export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({
+  item,
+  highlightedAnchor,
+  onReturnToContradiction,
+}) => {
+  const isBeneficiaryHighlighted =
+    highlightedAnchor === 'beneficiaryName' || highlightedAnchor === 'vpa';
+  const isAmountHighlighted = highlightedAnchor === 'paymentAmount';
+  const isHighlighted = isBeneficiaryHighlighted || isAmountHighlighted;
+
+  const targetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isHighlighted && targetRef.current) {
+      targetRef.current.focus();
+      targetRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [isHighlighted]);
+
   return (
     <div className="space-y-4">
       {/* Evidence Header */}
@@ -24,10 +45,31 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({ item }
             </span>
           </div>
         </div>
-        <Badge variant="signal" size="sm">
-          Critical Beneficiary
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="signal" size="sm">
+            Critical Beneficiary
+          </Badge>
+        </div>
       </div>
+
+      {/* Return to Contradiction Navigation Bar (if highlighted) */}
+      {isHighlighted && onReturnToContradiction && (
+        <div className="p-2.5 rounded-lg bg-[var(--satark-signal-orange-light)] border border-[var(--satark-signal-orange-border)] flex items-center justify-between text-xs">
+          <div className="flex items-center gap-1.5 font-mono text-[var(--satark-signal-orange-dark)]">
+            <Sparkles className="w-4 h-4 text-[var(--satark-signal-orange)]" />
+            <span className="font-semibold">
+              Linked Source Anchor:{' '}
+              {isBeneficiaryHighlighted ? 'Decoded Payee VPA & Name' : 'Demanded Amount'}
+            </span>
+          </div>
+          <button
+            onClick={onReturnToContradiction}
+            className="px-2.5 py-1 rounded bg-white text-[var(--satark-ink)] border border-[var(--satark-border-strong)] hover:bg-[var(--satark-paper-muted)] font-mono text-[11px] font-semibold transition-colors cursor-pointer"
+          >
+            &larr; Return to Mismatch
+          </button>
+        </div>
+      )}
 
       {/* Decoded QR Card */}
       <PaperSurface
@@ -54,7 +96,16 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({ item }
 
           {/* Payee Details Panel */}
           <div className="md:col-span-8 space-y-3">
-            <div className="p-3.5 rounded-xl bg-white border border-[var(--satark-border-subtle)] space-y-2">
+            <div
+              ref={targetRef}
+              tabIndex={0}
+              aria-label="Registered UPI beneficiary details"
+              className={`p-3.5 rounded-xl bg-white border space-y-2 transition-all ${
+                isBeneficiaryHighlighted
+                  ? 'border-2 border-[var(--satark-signal-orange)] bg-[var(--satark-signal-orange-light)]/20 shadow-sm'
+                  : 'border-[var(--satark-border-subtle)]'
+              }`}
+            >
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--satark-ink)]">
                 <User className="w-4 h-4 text-[var(--satark-signal-orange)]" />
                 <span>Registered UPI Beneficiary</span>
@@ -100,7 +151,13 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({ item }
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--satark-border-subtle)] text-[var(--satark-ink)]">
-                <tr>
+                <tr
+                  className={
+                    isBeneficiaryHighlighted
+                      ? 'bg-[var(--satark-signal-orange-light)]/30 font-bold'
+                      : ''
+                  }
+                >
                   <td className="py-2 px-3 font-semibold text-[var(--satark-ink-muted)]">
                     pa (Payee VPA)
                   </td>
@@ -109,14 +166,24 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({ item }
                     ravi.kumar1992@okicici
                   </td>
                 </tr>
-                <tr>
+                <tr
+                  className={
+                    isBeneficiaryHighlighted
+                      ? 'bg-[var(--satark-signal-orange-light)]/30 font-bold'
+                      : ''
+                  }
+                >
                   <td className="py-2 px-3 font-semibold text-[var(--satark-ink-muted)]">
                     pn (Payee Name)
                   </td>
                   <td className="py-2 px-3">Ravi%20Kumar</td>
                   <td className="py-2 px-3 font-bold">Ravi Kumar</td>
                 </tr>
-                <tr>
+                <tr
+                  className={
+                    isAmountHighlighted ? 'bg-[var(--satark-signal-orange-light)]/30 font-bold' : ''
+                  }
+                >
                   <td className="py-2 px-3 font-semibold text-[var(--satark-ink-muted)]">
                     am (Amount)
                   </td>

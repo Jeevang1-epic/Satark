@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalLink, CheckSquare, Square, HelpCircle } from 'lucide-react';
-import { Assessment, Contradiction } from '@satark/contracts';
+import { Assessment, Contradiction, EvidenceFieldAnchor } from '@satark/contracts';
 import { DemoFixtureData } from '../../demo/fixtures/digitalArrestCase';
 import { Badge } from '../../../components/ui/Badge';
 import { PaperSurface } from '../../../components/ui/PaperSurface';
@@ -9,7 +9,7 @@ interface IntelligenceRailProps {
   assessment: Assessment;
   contradictions: Contradiction[];
   safeActions: DemoFixtureData['safeActions'];
-  onSelectEvidenceById: (id: string) => void;
+  onSelectEvidenceById: (id: string, anchor?: EvidenceFieldAnchor) => void;
 }
 
 export const IntelligenceRail: React.FC<IntelligenceRailProps> = ({
@@ -127,18 +127,24 @@ export const IntelligenceRail: React.FC<IntelligenceRailProps> = ({
               <div className="pt-1.5 border-t border-[var(--satark-border-subtle)] flex flex-wrap gap-1.5">
                 {c.leftRef && (
                   <button
-                    onClick={() => onSelectEvidenceById(c.leftRef!.evidenceId)}
+                    onClick={() =>
+                      onSelectEvidenceById(c.leftRef!.evidenceId, c.leftRef!.fieldAnchor)
+                    }
                     className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-border-subtle)] text-[var(--satark-ink)] border border-[var(--satark-border-subtle)] transition-colors cursor-pointer"
                   >
-                    <span>Anchor 1: {c.leftRef.sourceType}</span>
+                    <span>Anchor 1: {c.leftRef.fieldAnchor || c.leftRef.sourceType}</span>
+                    <ExternalLink className="w-2.5 h-2.5 text-[var(--satark-ink-muted)]" />
                   </button>
                 )}
                 {c.rightRef && (
                   <button
-                    onClick={() => onSelectEvidenceById(c.rightRef!.evidenceId)}
+                    onClick={() =>
+                      onSelectEvidenceById(c.rightRef!.evidenceId, c.rightRef!.fieldAnchor)
+                    }
                     className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-border-subtle)] text-[var(--satark-ink)] border border-[var(--satark-border-subtle)] transition-colors cursor-pointer"
                   >
-                    <span>Anchor 2: {c.rightRef.sourceType}</span>
+                    <span>Anchor 2: {c.rightRef.fieldAnchor || c.rightRef.sourceType}</span>
+                    <ExternalLink className="w-2.5 h-2.5 text-[var(--satark-ink-muted)]" />
                   </button>
                 )}
               </div>
