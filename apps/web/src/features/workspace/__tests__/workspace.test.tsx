@@ -49,16 +49,16 @@ describe('Evidence Workspace Components', () => {
     expect(handleSelect).toHaveBeenCalledWith(DIGITAL_ARREST_DEMO_FIXTURE.evidenceItems[3]!.id);
   });
 
-  it('renders MismatchComparison with claimed authority vs decoded beneficiary', () => {
+  it('renders MismatchComparison with initial prompt and reveal trigger', () => {
     render(<MismatchComparison />);
 
-    expect(screen.getByText('Core Contradiction: Identity Divergence')).toBeInTheDocument();
-    expect(screen.getByText('Claimed Authority')).toBeInTheDocument();
-    expect(screen.getByText('National Security Services')).toBeInTheDocument();
-    expect(screen.getByText('Actual Decoded Beneficiary')).toBeInTheDocument();
-    expect(screen.getByText('Ravi Kumar (Private Citizen)')).toBeInTheDocument();
-    expect(screen.getByText('ravi.kumar1992@okicici')).toBeInTheDocument();
-    expect(screen.getByText(/CRITICAL MISMATCH/i)).toBeInTheDocument();
+    expect(
+      screen.getByText('High-risk impersonation and payment-coercion pattern'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Reveal identity contradiction/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/CRITICAL CONTRADICTION/i)).toBeInTheDocument();
   });
 
   it('renders IntelligenceRail with assessment factor breakdown and safe checklist', () => {
@@ -104,7 +104,7 @@ describe('Evidence Workspace Components', () => {
       screen.getAllByText(/FINAL WARNING: Case Ref #ND-4892\/2026/i).length,
     ).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getAllByText('Core Contradiction: Identity Divergence').length,
+      screen.getAllByText('High-risk impersonation and payment-coercion pattern').length,
     ).toBeGreaterThanOrEqual(1);
   });
 });
