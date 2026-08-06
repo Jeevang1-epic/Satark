@@ -26,7 +26,7 @@ export function App() {
         <footer className="border-t border-[var(--satark-border)] bg-[var(--satark-paper-elevated)] py-6 text-center text-xs text-[var(--satark-ink-muted)]">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>
-              Satark (सतर्क) &mdash; Multimodal Fraud Evidence Intelligence OS &bull; Team P-Well
+              Satark (सतर्क) &mdash; Multimodal Fraud Evidence Intelligence OS &bull; Team The Nothing
             </p>
             <p className="font-mono text-[11px]">
               Theme #12 &bull; AI Security, Privacy &amp; Trust
