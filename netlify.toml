@@ -1,0 +1,18 @@
+[build]
+  command = "npm run build --workspace=@satark/contracts && npm run build --workspace=@satark/api && npm run build --workspace=@satark/web"
+  publish = "apps/web/dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
