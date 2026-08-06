@@ -45,3 +45,13 @@ export const EvidenceItemSchema = z.object({
 });
 
 export type EvidenceItem = z.infer<typeof EvidenceItemSchema>;
+
+export const RegisterEvidenceInputSchema = z.object({
+  evidenceId: z.string().uuid(),
+  originalName: z.string(),
+  mimeType: z.string(),
+  byteSize: z.number().int().nonnegative(),
+  sha256: z.string(),
+  storagePath: z.string(),
+  clientQrPayload: z.string().nullable().optional(),
+});

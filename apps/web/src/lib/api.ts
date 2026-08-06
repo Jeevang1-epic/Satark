@@ -6,7 +6,7 @@ import type {
   EvidenceItem,
   Analysis,
 } from '@satark/contracts';
-import { getOrCreateAnonymousSession } from './supabase.js';
+import { getOrCreateAnonymousSession, getSupabaseClient } from './supabase.js';
 
 const API_BASE = '/api/v1';
 
@@ -73,19 +73,51 @@ export async function uploadEvidenceFile(
   file: File,
   clientQrPayload?: string | null,
 ): Promise<EvidenceItem> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Supabase client not configured');
+
   const authHeaders = await getAuthHeader();
-  const formData = new FormData();
-  formData.append('file', file);
-  if (clientQrPayload) {
-    formData.append('clientQrPayload', clientQrPayload);
+  const sessionResult = await getOrCreateAnonymousSession();
+  const userId = sessionResult.userId;
+  if (!userId) throw new Error('Not authenticated');
+
+  const buffer = await file.arrayBuffer();
+  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const sha256 = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  const evidenceId = globalThis.crypto.randomUUID();
+  const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const storagePath = `${userId}/${caseId}/${evidenceId}/${sanitizedName}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('case-evidence')
+    .upload(storagePath, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(`Upload failed: ${uploadError.message}`);
   }
+
+  const payload = {
+    evidenceId,
+    originalName: file.name,
+    mimeType: file.type,
+    byteSize: file.size,
+    sha256,
+    storagePath,
+    clientQrPayload: clientQrPayload || null,
+  };
 
   const res = await fetch(`${API_BASE}/cases/${caseId}/evidence`, {
     method: 'POST',
     headers: {
+      'Content-Type': 'application/json',
       ...authHeaders,
     },
-    body: formData,
+    body: JSON.stringify(payload),
   });
 
   return handleResponse<EvidenceItem>(res);

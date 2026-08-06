@@ -1,31 +1,24 @@
 import { Router, Request, Response } from 'express';
-import multer from 'multer';
 import crypto from 'crypto';
 import {
   createSuccessEnvelope,
   createErrorEnvelope,
   CreateCaseInputSchema,
+  RegisterEvidenceInputSchema,
   MAX_FILES_PER_CASE,
   MAX_FILE_BYTES,
   MAX_CASE_TOTAL_BYTES,
   EvidenceModality,
   EvidenceItem,
+  AllowedMimeTypes,
+  AllowedMimeType,
 } from '@satark/contracts';
 import { requireAuth } from '../../middleware/auth.js';
 import { getSupabaseAdminClient } from '../../config/supabase.js';
-import { validateFileSignature, calculateSha256, sanitizeFilename } from '../../lib/magicBytes.js';
 import { runGeminiExtraction } from '../../lib/gemini.js';
 import { evaluateDeterministicContradictions } from '../../lib/contradictionEngine.js';
 
 export const casesRouter = Router();
-
-// Configure Multer for in-memory upload handling
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: MAX_FILE_BYTES,
-  },
-});
 
 /**
  * Maps MIME type to EvidenceModality.
@@ -222,21 +215,25 @@ casesRouter.get('/:caseId', requireAuth, async (req: Request, res: Response): Pr
 casesRouter.post(
   '/:caseId/evidence',
   requireAuth,
-  upload.single('file'),
   async (req: Request, res: Response): Promise<void> => {
     const { caseId } = req.params;
     const userId = req.user!.id;
-    const file = req.file;
 
-    if (!file) {
+    const parseResult = RegisterEvidenceInputSchema.safeParse(req.body);
+    if (!parseResult.success) {
       res
         .status(400)
-        .json(createErrorEnvelope('VALIDATION_ERROR', 'No file was provided for upload.'));
+        .json(
+          createErrorEnvelope(
+            'VALIDATION_ERROR',
+            'Invalid evidence metadata.',
+            parseResult.error.format(),
+          ),
+        );
       return;
     }
 
-    const clientQrPayload =
-      typeof req.body.clientQrPayload === 'string' ? req.body.clientQrPayload.trim() : null;
+    const { evidenceId, originalName, mimeType, byteSize, sha256, storagePath, clientQrPayload } = parseResult.data;
 
     try {
       const supabase = getSupabaseAdminClient();
@@ -285,7 +282,7 @@ casesRouter.post(
         0,
       );
 
-      if (totalCurrentBytes + file.size > MAX_CASE_TOTAL_BYTES) {
+      if (totalCurrentBytes + byteSize > MAX_CASE_TOTAL_BYTES) {
         res
           .status(400)
           .json(
@@ -297,47 +294,79 @@ casesRouter.post(
         return;
       }
 
-      // 3. Validate File Signature / Magic Bytes
-      const sigCheck = validateFileSignature(file.buffer, file.mimetype);
-      if (!sigCheck.valid || !sigCheck.detectedMimeType) {
+      if (byteSize > MAX_FILE_BYTES) {
+        res
+          .status(400)
+          .json(
+            createErrorEnvelope(
+              'LIMIT_EXCEEDED',
+              `File size exceeds maximum allowed of 10MB.`,
+            ),
+          );
+        return;
+      }
+
+      if (!AllowedMimeTypes.includes(mimeType as AllowedMimeType)) {
         res
           .status(400)
           .json(
             createErrorEnvelope(
               'UNSUPPORTED_MEDIA_TYPE',
-              sigCheck.error || `Invalid file format or signature for MIME ${file.mimetype}.`,
+              `Unsupported file type: ${mimeType}`,
             ),
           );
         return;
       }
 
-      const confirmedMimeType = sigCheck.detectedMimeType;
-      const sha256 = calculateSha256(file.buffer);
-      const sanitizedName = sanitizeFilename(file.originalname);
-      const evidenceId = crypto.randomUUID();
-      const storagePath = `${userId}/${caseId}/${evidenceId}/${sanitizedName}`;
-      const isQr = Boolean(clientQrPayload && clientQrPayload.length > 0);
-      const modality = getModalityFromMime(confirmedMimeType, isQr);
-
-      // 4. Upload to Private Storage Bucket
-      const { error: storageError } = await supabase.storage
-        .from('case-evidence')
-        .upload(storagePath, file.buffer, {
-          contentType: confirmedMimeType,
-          upsert: false,
-        });
-
-      if (storageError) {
+      // 3. Verify File Exists in Storage and Path Ownership
+      const expectedPrefix = `${userId}/${caseId}/`;
+      if (!storagePath.startsWith(expectedPrefix)) {
         res
-          .status(500)
+          .status(400)
           .json(
             createErrorEnvelope(
-              'STORAGE_ERROR',
-              `Failed to store evidence in private storage: ${storageError.message}`,
+              'VALIDATION_ERROR',
+              `Invalid storage path. Must belong to the current user and case.`,
             ),
           );
         return;
       }
+
+      const folderPath = `${userId}/${caseId}/${evidenceId}`;
+      const pathParts = storagePath.split('/');
+      const fileName = pathParts.slice(3).join('/');
+
+      const { data: listData, error: listError } = await supabase.storage
+        .from('case-evidence')
+        .list(folderPath, { search: fileName });
+
+      if (listError || !listData || listData.length === 0) {
+        res
+          .status(404)
+          .json(
+            createErrorEnvelope(
+              'NOT_FOUND',
+              `Evidence file not found in storage at path: ${storagePath}`,
+            ),
+          );
+        return;
+      }
+
+      const fileMeta = listData.find(f => f.name === fileName);
+      if (!fileMeta) {
+         res
+          .status(404)
+          .json(
+            createErrorEnvelope(
+              'NOT_FOUND',
+              `Evidence file not found in storage at path: ${storagePath}`,
+            ),
+          );
+        return;
+      }
+
+      const isQr = Boolean(clientQrPayload && clientQrPayload.length > 0);
+      const modality = getModalityFromMime(mimeType, isQr);
 
       // 5. Persist Evidence Item Metadata
       const now = new Date().toISOString();
@@ -348,9 +377,9 @@ casesRouter.post(
           case_id: caseId,
           owner_id: userId,
           modality,
-          original_name: sanitizedName,
-          mime_type: confirmedMimeType,
-          byte_size: file.size,
+          original_name: originalName,
+          mime_type: mimeType,
+          byte_size: byteSize,
           storage_path: storagePath,
           sha256,
           client_qr_payload: clientQrPayload,
