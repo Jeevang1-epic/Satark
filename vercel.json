@@ -2,9 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm ci --include=dev",
-  "buildCommand": "npm run build --workspace=@satark/contracts && npm run build --workspace=@satark/web",
+  "buildCommand": "npm run build --workspace=@satark/contracts && npm run build --workspace=@satark/api && npm run build --workspace=@satark/web",
   "outputDirectory": "apps/web/dist",
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.js"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
