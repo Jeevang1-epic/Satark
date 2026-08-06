@@ -3,7 +3,6 @@ import { z } from 'zod';
 export const ApiEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(4000),
-  WEB_ORIGINS: z.string().default('http://localhost:5173'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 
   // Optional / Future Phase Variables (deferred to later phases)
@@ -25,9 +24,3 @@ export const ApiEnvSchema = z.object({
 });
 
 export type ApiEnv = z.infer<typeof ApiEnvSchema>;
-
-export const WebEnvSchema = z.object({
-  VITE_API_BASE_URL: z.string().url().default('http://localhost:4000/api/v1'),
-});
-
-export type WebEnv = z.infer<typeof WebEnvSchema>;

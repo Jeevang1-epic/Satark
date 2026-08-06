@@ -11,4 +11,3 @@ if (!parseResult.success) {
 }
 
 export const env: ApiEnv = parseResult.data;
-export const webOrigins = env.WEB_ORIGINS.split(',').map((s) => s.trim());

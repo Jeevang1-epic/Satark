@@ -1,6 +1,5 @@
 import express from 'express';
 import cors from 'cors';
-import { webOrigins } from './config/env.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { httpLogger } from './middleware/redactLogger.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -16,13 +15,7 @@ export function createApp() {
 
   app.use(
     cors({
-      origin: (origin, callback) => {
-        if (!origin || webOrigins.includes(origin) || webOrigins.includes('*')) {
-          callback(null, true);
-        } else {
-          callback(new Error(`Origin ${origin} not allowed by CORS`));
-        }
-      },
+      origin: true,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id'],
