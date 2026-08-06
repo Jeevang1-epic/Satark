@@ -1,8 +1,9 @@
 {
-  "version": 2,
-  "buildCommand": "npm run build --workspace=@satark/web",
-  "outputDirectory": "apps/web/dist",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "installCommand": "npm ci --include=dev",
+  "buildCommand": "npm run build --workspace=@satark/contracts && npm run build --workspace=@satark/web",
+  "outputDirectory": "apps/web/dist",
   "rewrites": [
     {
       "source": "/(.*)",

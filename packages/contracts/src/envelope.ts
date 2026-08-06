@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { randomUUID } from 'node:crypto';
 
 export const ApiResponseMetaSchema = z.object({
   requestId: z.string(),
@@ -21,7 +20,7 @@ export interface ApiResponseEnvelope<T> {
 
 export function createSuccessEnvelope<T>(
   data: T,
-  requestId = 'req_' + randomUUID(),
+  requestId = 'req_' + globalThis.crypto.randomUUID(),
 ): ApiResponseEnvelope<T> {
   return {
     data,

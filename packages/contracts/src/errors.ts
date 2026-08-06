@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { randomUUID } from 'node:crypto';
 import { ApiResponseMetaSchema } from './envelope.js';
 
 export const ApiErrorCodeSchema = z.enum([
@@ -40,7 +39,7 @@ export function createErrorEnvelope(
   code: ApiErrorCode,
   message: string,
   fieldErrors?: Record<string, unknown>,
-  requestId = 'req_' + randomUUID(),
+  requestId = 'req_' + globalThis.crypto.randomUUID(),
 ): ApiErrorEnvelope {
   return {
     error: {

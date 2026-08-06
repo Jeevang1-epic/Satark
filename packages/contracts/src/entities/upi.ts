@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { URL } from 'node:url';
 
 export const UpiPayloadSchema = z.object({
   pa: z.string().min(1, 'Payee address (VPA) is required'),
