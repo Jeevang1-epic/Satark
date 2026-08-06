@@ -166,6 +166,8 @@ export const DIGITAL_ARREST_DEMO_FIXTURE: DemoFixtureData = {
         {
           evidenceId: EV_WHATSAPP_ID,
           sourceType: 'text',
+          fieldAnchor: 'claimedAgency',
+          accessibleLabel: 'Claimed Agency Header in WhatsApp Message',
           extractionMethod: 'deterministic',
           qualityLabel: 'verified',
         },
@@ -185,6 +187,8 @@ export const DIGITAL_ARREST_DEMO_FIXTURE: DemoFixtureData = {
         {
           evidenceId: EV_AUDIO_ID,
           sourceType: 'audio',
+          fieldAnchor: 'audioCoercion',
+          accessibleLabel: 'Arrest Threat & Isolation Order in Voicenote',
           extractionMethod: 'ai',
           qualityLabel: 'verified',
           pageOrTimestamp: '0:18',
@@ -205,6 +209,8 @@ export const DIGITAL_ARREST_DEMO_FIXTURE: DemoFixtureData = {
         {
           evidenceId: EV_QR_ID,
           sourceType: 'qr',
+          fieldAnchor: 'beneficiaryName',
+          accessibleLabel: 'Beneficiary Name & VPA in Decoded QR Payload',
           extractionMethod: 'deterministic',
           qualityLabel: 'verified',
         },
@@ -224,12 +230,16 @@ export const DIGITAL_ARREST_DEMO_FIXTURE: DemoFixtureData = {
       leftRef: {
         evidenceId: EV_WHATSAPP_ID,
         sourceType: 'text',
+        fieldAnchor: 'claimedAgency',
+        accessibleLabel: 'Claimed Agency Header in WhatsApp Chat',
         extractionMethod: 'deterministic',
         qualityLabel: 'verified',
       },
       rightRef: {
         evidenceId: EV_QR_ID,
         sourceType: 'qr',
+        fieldAnchor: 'beneficiaryName',
+        accessibleLabel: 'Extracted Individual UPI Beneficiary in Payment QR',
         extractionMethod: 'deterministic',
         qualityLabel: 'verified',
       },
@@ -245,12 +255,16 @@ export const DIGITAL_ARREST_DEMO_FIXTURE: DemoFixtureData = {
       leftRef: {
         evidenceId: EV_WHATSAPP_ID,
         sourceType: 'text',
+        fieldAnchor: 'deadline',
+        accessibleLabel: 'Urgent Payment Deadline in Message',
         extractionMethod: 'deterministic',
         qualityLabel: 'verified',
       },
       rightRef: {
         evidenceId: EV_AUDIO_ID,
         sourceType: 'audio',
+        fieldAnchor: 'audioCoercion',
+        accessibleLabel: 'Immediate Arrest Threat in Voicenote',
         extractionMethod: 'ai',
         qualityLabel: 'verified',
         pageOrTimestamp: '0:30',
