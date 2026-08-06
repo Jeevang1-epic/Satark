@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: satark-api
+    env: node
+    buildCommand: npm ci && npm run build --workspace=@satark/contracts && npm run build --workspace=@satark/api
+    startCommand: npm run start --workspace=@satark/api
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: WEB_ORIGINS
+        sync: false

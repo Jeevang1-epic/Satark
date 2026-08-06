@@ -28,7 +28,7 @@ export async function runGeminiExtraction(
     throw new Error('Gemini API is not configured. Missing GEMINI_API_KEY environment variable.');
   }
 
-  const modelName = env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const modelName = env.GEMINI_MODEL || 'gemini-3.6-flash';
   const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY! });
 
   const systemInstruction = `You are the forensic analysis engine of Satark (Multimodal Fraud Evidence Intelligence OS).
