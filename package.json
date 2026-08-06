@@ -14,6 +14,8 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n \"api,web\" -c \"blue,green\" \"npm run dev --workspace=@satark/api\" \"npm run dev --workspace=@satark/web\"",
+    "dev:api": "npm run dev --workspace=@satark/api",
+    "dev:web": "npm run dev --workspace=@satark/web",
     "build": "npm run build --workspace=@satark/contracts && npm run build --workspace=@satark/api && npm run build --workspace=@satark/web",
     "typecheck": "tsc --build --noEmit",
     "lint": "eslint .",

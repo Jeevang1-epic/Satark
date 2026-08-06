@@ -59,12 +59,12 @@ export const DossierModal: React.FC<DossierModalProps> = ({ isOpen, onClose, fix
           <div className="flex items-center gap-2 text-[var(--satark-trust-blue)] font-medium">
             <Lock className="w-4 h-4" />
             <span>
-              Active Redaction Mask: Phone [MASKED] &bull; Bank Acc [MASKED] &bull; UPI [VISIBLE FOR
-              AUDIT]
+              Demonstration Redaction Mask: Phone [MASKED] &bull; Bank Acc [MASKED] &bull; UPI
+              [VISIBLE]
             </span>
           </div>
           <Badge variant="trust" size="sm">
-            DPDP Guard Compliant
+            Privacy Principles Applied
           </Badge>
         </div>
 
@@ -91,7 +91,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({ isOpen, onClose, fix
         {/* Evidence Hash Integrity Table */}
         <div className="space-y-2">
           <span className="font-mono text-xs font-bold text-[var(--satark-ink)]">
-            Cryptographic SHA-256 Audit Trail
+            Demonstration Artifact Integrity Checksums
           </span>
           <div className="overflow-x-auto rounded-lg border border-[var(--satark-border-subtle)] bg-white text-xs font-mono">
             <table className="w-full text-left">
@@ -99,7 +99,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({ isOpen, onClose, fix
                 <tr>
                   <th className="py-2 px-3">Artifact</th>
                   <th className="py-2 px-3">Modality</th>
-                  <th className="py-2 px-3">SHA-256 Checksum</th>
+                  <th className="py-2 px-3">Demo SHA-256</th>
                   <th className="py-2 px-3">Status</th>
                 </tr>
               </thead>
@@ -114,7 +114,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({ isOpen, onClose, fix
                       {ev.sha256.slice(0, 24)}...
                     </td>
                     <td className="py-2 px-3 text-[var(--satark-verified-green)] font-bold text-[10px]">
-                      VERIFIED
+                      SEEDED MATCH
                     </td>
                   </tr>
                 ))}
@@ -127,7 +127,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({ isOpen, onClose, fix
         <div className="pt-4 border-t border-[var(--satark-border)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-mono text-[var(--satark-ink-muted)]">
             <ShieldCheck className="w-4 h-4 text-[var(--satark-verified-green)]" />
-            <span>Ready for National Cyber Crime Portal Dossier Submission</span>
+            <span>Report preview — Export template for manual submission</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({ isOpen, onClose, fix
               onClick={() => window.print()}
               icon={<Printer className="w-4 h-4" />}
             >
-              Print
+              Report Preview (Print)
             </Button>
             <Button
               variant="primary"

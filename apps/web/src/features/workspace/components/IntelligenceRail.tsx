@@ -42,7 +42,7 @@ export const IntelligenceRail: React.FC<IntelligenceRailProps> = ({
             Intelligence Assessment
           </span>
           <Badge variant="danger" size="sm">
-            High Risk — Pause
+            High risk — pause before paying
           </Badge>
         </div>
 

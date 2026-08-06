@@ -20,7 +20,7 @@ export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({ item
               {item.title}
             </h3>
             <span className="font-mono text-[11px] text-[var(--satark-ink-muted)]">
-              {item.subtitle} &bull; SHA-256: {item.sha256.slice(0, 16)}...
+              {item.subtitle} &bull; Demo Hash: {item.sha256.slice(0, 16)}...
             </span>
           </div>
         </div>

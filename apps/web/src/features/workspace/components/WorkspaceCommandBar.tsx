@@ -27,7 +27,7 @@ export const WorkspaceCommandBar: React.FC<WorkspaceCommandBarProps> = ({
 
           {isDemo && (
             <Badge variant="demo" size="sm">
-              Seeded Demo Case
+              Seeded demo — no live analysis performed
             </Badge>
           )}
 
@@ -36,7 +36,7 @@ export const WorkspaceCommandBar: React.FC<WorkspaceCommandBarProps> = ({
             size="sm"
             icon={<ShieldAlert className="w-3.5 h-3.5 text-[var(--satark-danger)]" />}
           >
-            High Risk &bull; Contradiction Detected
+            High risk — pause before paying
           </Badge>
         </div>
 

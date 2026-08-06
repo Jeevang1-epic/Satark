@@ -16,12 +16,12 @@ describe('Evidence Workspace Components', () => {
         title="Digital Arrest & Immediate Bail Demand"
         isDemo={true}
         onOpenDossier={handleOpenDossier}
-      />
+      />,
     );
 
     expect(screen.getByText('Digital Arrest & Immediate Bail Demand')).toBeInTheDocument();
-    expect(screen.getByText('Seeded Demo Case')).toBeInTheDocument();
-    expect(screen.getByText(/High Risk/)).toBeInTheDocument();
+    expect(screen.getByText('Seeded demo — no live analysis performed')).toBeInTheDocument();
+    expect(screen.getByText(/High risk/i)).toBeInTheDocument();
 
     const dossierBtn = screen.getByRole('button', { name: /View Dossier/i });
     fireEvent.click(dossierBtn);
@@ -35,7 +35,7 @@ describe('Evidence Workspace Components', () => {
         items={DIGITAL_ARREST_DEMO_FIXTURE.evidenceItems}
         selectedId={DIGITAL_ARREST_DEMO_FIXTURE.evidenceItems[0]!.id}
         onSelectItem={handleSelect}
-      />
+      />,
     );
 
     expect(screen.getByText(/Collected Evidence \(4\)/i)).toBeInTheDocument();
@@ -69,11 +69,11 @@ describe('Evidence Workspace Components', () => {
         contradictions={DIGITAL_ARREST_DEMO_FIXTURE.contradictions}
         safeActions={DIGITAL_ARREST_DEMO_FIXTURE.safeActions}
         onSelectEvidenceById={handleSelectAnchor}
-      />
+      />,
     );
 
     expect(screen.getByText(/Intelligence Assessment/i)).toBeInTheDocument();
-    expect(screen.getByText(/High Risk — Pause/i)).toBeInTheDocument();
+    expect(screen.getByText(/High risk — pause before paying/i)).toBeInTheDocument();
     expect(screen.getByText(/Detected Contradictions/i)).toBeInTheDocument();
     expect(screen.getByText('CLAIMED_ORG_PAYMENT_IDENTITY_MISMATCH')).toBeInTheDocument();
     expect(screen.getByText(/Protective Next Actions/i)).toBeInTheDocument();
@@ -83,16 +83,12 @@ describe('Evidence Workspace Components', () => {
   it('renders DossierModal when open and closes on action', () => {
     const handleClose = vi.fn();
     render(
-      <DossierModal
-        isOpen={true}
-        onClose={handleClose}
-        fixture={DIGITAL_ARREST_DEMO_FIXTURE}
-      />
+      <DossierModal isOpen={true} onClose={handleClose} fixture={DIGITAL_ARREST_DEMO_FIXTURE} />,
     );
 
     expect(screen.getByText(/Redacted Fraud Evidence Dossier/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cryptographic SHA-256 Audit Trail/i)).toBeInTheDocument();
-    expect(screen.getByText(/DPDP Guard Compliant/i)).toBeInTheDocument();
+    expect(screen.getByText(/Demonstration Artifact Integrity Checksums/i)).toBeInTheDocument();
+    expect(screen.getByText(/Privacy Principles Applied/i)).toBeInTheDocument();
 
     const closeBtn = screen.getByRole('button', { name: /^Close Dossier$/i });
     fireEvent.click(closeBtn);
@@ -104,7 +100,11 @@ describe('Evidence Workspace Components', () => {
 
     expect(screen.getByText('Digital Arrest & Immediate Bail Demand')).toBeInTheDocument();
     expect(screen.getAllByText('WhatsApp Urgent Summons').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/FINAL WARNING: Case Ref #ND-4892\/2026/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('Core Contradiction: Identity Divergence').length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText(/FINAL WARNING: Case Ref #ND-4892\/2026/i).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText('Core Contradiction: Identity Divergence').length,
+    ).toBeGreaterThanOrEqual(1);
   });
 });

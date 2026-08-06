@@ -99,7 +99,7 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({ item }) =>
             <span className="font-semibold text-[var(--satark-ink)]">
               Synchronized Speech-to-Text Transcript
             </span>
-            <span>Source Grounded: 100%</span>
+            <span>Seeded Demonstration Transcript</span>
           </div>
 
           <div className="p-4 rounded-xl bg-white border border-[#E5E0D4] text-xs sm:text-sm text-[var(--satark-ink)] leading-relaxed space-y-2 font-mono">

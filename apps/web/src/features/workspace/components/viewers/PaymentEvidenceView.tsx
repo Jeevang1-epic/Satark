@@ -20,7 +20,7 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({ item }
               {item.title}
             </h3>
             <span className="font-mono text-[11px] text-[var(--satark-ink-muted)]">
-              Deterministic QR Decode: 100% Verified
+              Deterministic QR Decode &bull; Parsed URI Parameters
             </span>
           </div>
         </div>

@@ -150,24 +150,35 @@ export const PrivacyPage: React.FC = () => {
             </h2>
           </div>
           <p className="text-xs text-[var(--satark-ink-secondary)]">
-            If you suspect you are currently targeted by an ongoing scam, immediately reach out to
-            official government channels:
+            Satark provides structured advisory evidence dossiers and does not submit complaints
+            automatically. If you encounter scam communications or cybercrime, report manually via
+            the appropriate official channel:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-            <div className="p-3 bg-[var(--satark-paper-muted)] rounded-lg border border-[var(--satark-border-subtle)]">
-              <p className="font-bold text-[var(--satark-ink)]">National Cyber Crime Helpline</p>
-              <p className="text-base font-bold text-[var(--satark-signal-orange)] mt-1">
-                Dial 1930
+            <div className="p-3.5 bg-[var(--satark-paper-muted)] rounded-lg border border-[var(--satark-border-subtle)] space-y-1">
+              <p className="text-[11px] uppercase font-bold text-[var(--satark-signal-orange)]">
+                Money Transferred / Incident Occurred
               </p>
-              <p className="text-[11px] text-[var(--satark-ink-muted)] mt-0.5">cybercrime.gov.in</p>
+              <p className="font-bold text-sm text-[var(--satark-ink)]">
+                National Cyber Crime Helpline (1930)
+              </p>
+              <p className="text-xs text-[var(--satark-ink-secondary)] font-sans">
+                Dial 1930 immediately or file a report at{' '}
+                <span className="font-mono text-[var(--satark-trust-blue)]">cybercrime.gov.in</span>
+                .
+              </p>
             </div>
-            <div className="p-3 bg-[var(--satark-paper-muted)] rounded-lg border border-[var(--satark-border-subtle)]">
-              <p className="font-bold text-[var(--satark-ink)]">DoT Chakshu Portal</p>
-              <p className="text-base font-bold text-[var(--satark-trust-blue)] mt-1">
-                sancharsaathi.gov.in
+            <div className="p-3.5 bg-[var(--satark-paper-muted)] rounded-lg border border-[var(--satark-border-subtle)] space-y-1">
+              <p className="text-[11px] uppercase font-bold text-[var(--satark-trust-blue)]">
+                Suspected Communication / No Loss
               </p>
-              <p className="text-[11px] text-[var(--satark-ink-muted)] mt-0.5">
-                Report suspected fraud calls/SMS
+              <p className="font-bold text-sm text-[var(--satark-ink)]">DoT Chakshu Facility</p>
+              <p className="text-xs text-[var(--satark-ink-secondary)] font-sans">
+                Report suspected fraud calls/SMS through the Chakshu facility at{' '}
+                <span className="font-mono text-[var(--satark-trust-blue)]">
+                  sancharsaathi.gov.in
+                </span>
+                .
               </p>
             </div>
           </div>

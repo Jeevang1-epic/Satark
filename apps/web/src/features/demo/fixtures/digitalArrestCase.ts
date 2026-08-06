@@ -350,18 +350,18 @@ export const DIGITAL_ARREST_DEMO_FIXTURE: DemoFixtureData = {
     {
       id: 'act-4',
       priority: 'reporting',
-      title: 'Call the National Cyber Crime Helpline (1930)',
+      title: 'If Money Transferred: Call Helpline 1930',
       instruction:
-        'Report the incident immediately by dialing 1930 or submitting the case dossier to cybercrime.gov.in.',
+        'If money was transferred or cybercrime occurred, immediately call the National Cyber Crime Helpline 1930 or submit a complaint at cybercrime.gov.in.',
       link: 'https://cybercrime.gov.in',
       linkLabel: 'Visit cybercrime.gov.in',
     },
     {
       id: 'act-5',
       priority: 'reporting',
-      title: 'Report Suspected Sender on Chakshu',
+      title: 'Suspected Communication: Report on Chakshu',
       instruction:
-        'Report the sender phone number (+91 98110 99482) on the Department of Telecommunications Chakshu portal.',
+        'If no financial loss has occurred, report the suspected fraud sender (+91 98110 99482) through the DoT Chakshu facility at sancharsaathi.gov.in.',
       link: 'https://sancharsaathi.gov.in',
       linkLabel: 'Visit sancharsaathi.gov.in',
     },

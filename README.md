@@ -9,7 +9,7 @@
 
 ---
 
-## 🛡️ Overview
+## Overview
 
 **Satark** is a privacy-first multimodal fraud evidence intelligence platform built for **Hackathon Theme #12: AI Security, Privacy & Trust**.
 
@@ -17,7 +17,7 @@ Instead of producing opaque fraud probability numbers, Satark serves as an evide
 
 ---
 
-## 🏛️ Monorepo Architecture
+## Monorepo Architecture
 
 The workspace is organized as a clean npm-native TypeScript monorepo:
 
@@ -39,7 +39,7 @@ Satark/
 
 ---
 
-## 🔒 Security, Privacy & Trust Boundaries
+## Security, Privacy & Trust Boundaries
 
 Satark is built around strict security and privacy guarantees:
 
@@ -50,7 +50,7 @@ Satark is built around strict security and privacy guarantees:
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -105,6 +105,6 @@ npm run build
 
 ---
 
-## 📄 License
+## License
 
 Proprietary — Developed for Hackathon Submission by **Team P-Well**.

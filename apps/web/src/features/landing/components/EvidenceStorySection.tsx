@@ -85,7 +85,7 @@ export const EvidenceStorySection: React.FC = () => {
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-[var(--satark-border-subtle)] text-[11px] font-mono text-[var(--satark-ink-muted)]">
-              Modality: Live Audio
+              Modality: Recorded Audio Note
             </div>
           </PaperSurface>
 

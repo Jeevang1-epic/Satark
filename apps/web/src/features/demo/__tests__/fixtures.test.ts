@@ -56,7 +56,7 @@ describe('Demo Fixtures Contract Validation', () => {
     expect(DIGITAL_ARREST_DEMO_FIXTURE.contradictions.length).toBeGreaterThanOrEqual(2);
 
     const identityMismatch = DIGITAL_ARREST_DEMO_FIXTURE.contradictions.find(
-      (c) => c.ruleCode === 'CLAIMED_ORG_PAYMENT_IDENTITY_MISMATCH'
+      (c) => c.ruleCode === 'CLAIMED_ORG_PAYMENT_IDENTITY_MISMATCH',
     );
     expect(identityMismatch).toBeDefined();
     expect(identityMismatch?.severity).toBe('critical');
@@ -90,7 +90,7 @@ describe('Demo Fixtures Contract Validation', () => {
     expect(DIGITAL_ARREST_DEMO_FIXTURE.safeActions.length).toBeGreaterThanOrEqual(4);
 
     const helpline = DIGITAL_ARREST_DEMO_FIXTURE.safeActions.find((a) =>
-      a.instruction.includes('1930')
+      a.instruction.includes('1930'),
     );
     expect(helpline).toBeDefined();
     expect(helpline?.priority).toBe('reporting');

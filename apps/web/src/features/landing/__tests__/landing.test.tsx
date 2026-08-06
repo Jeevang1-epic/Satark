@@ -9,7 +9,7 @@ describe('Landing & Privacy Pages', () => {
     render(
       <MemoryRouter>
         <HomePage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText(/convincing story/i)).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe('Landing & Privacy Pages', () => {
     render(
       <MemoryRouter>
         <PrivacyPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText(/Privacy & Security Architecture/i)).toBeInTheDocument();
