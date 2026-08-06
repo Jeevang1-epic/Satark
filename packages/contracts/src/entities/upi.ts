@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { URL } from 'node:url';
 
 export const UpiPayloadSchema = z.object({
   pa: z.string().min(1, 'Payee address (VPA) is required'),
@@ -37,17 +38,27 @@ export function parseUpiUri(rawPayload: string): UpiPayload | null {
 
   try {
     const url = new URL(trimmed.replace(/^upi:\/\/pay/i, 'http://dummy.upi/pay'));
-    const pa = url.searchParams.get('pa');
+
+    // UPI param keys may appear in any case; URLSearchParams.get is case-sensitive
+    const getParam = (key: string): string | null => {
+      const lower = key.toLowerCase();
+      for (const [k, v] of url.searchParams.entries()) {
+        if (k.toLowerCase() === lower) return v;
+      }
+      return null;
+    };
+
+    const pa = getParam('pa');
 
     if (!pa) {
       return null;
     }
 
-    const pn = url.searchParams.get('pn') ?? undefined;
-    const am = url.searchParams.get('am') ?? undefined;
-    const tn = url.searchParams.get('tn') ?? undefined;
-    const mc = url.searchParams.get('mc') ?? undefined;
-    const cu = url.searchParams.get('cu') ?? undefined;
+    const pn = getParam('pn') ?? undefined;
+    const am = getParam('am') ?? undefined;
+    const tn = getParam('tn') ?? undefined;
+    const mc = getParam('mc') ?? undefined;
+    const cu = getParam('cu') ?? undefined;
 
     return {
       pa: decodeURIComponent(pa),
