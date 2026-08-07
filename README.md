@@ -107,4 +107,4 @@ npm run build
 
 ## License
 
-Proprietary — Developed for Hackathon Submission by **Team P-Well**.
+Proprietary — Developed for Hackathon Submission by **Team Nothing**.
