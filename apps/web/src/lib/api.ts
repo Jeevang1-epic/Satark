@@ -21,7 +21,18 @@ async function getAuthHeader(): Promise<Record<string, string>> {
 }
 
 async function handleResponse<T>(res: Response): Promise<T> {
-  const json = await res.json();
+  let json;
+  let text = '';
+  try {
+    text = await res.text();
+    json = JSON.parse(text);
+  } catch (err) {
+    if (!res.ok) {
+      throw new Error(`Request failed with HTTP status ${res.status}: ${text.slice(0, 100)}...`);
+    }
+    throw new Error('Failed to parse server response as JSON');
+  }
+
   if (!res.ok) {
     const errorJson = json as ApiErrorEnvelope;
     const errorMsg = errorJson?.error?.message || `Request failed with HTTP status ${res.status}`;
