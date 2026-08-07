@@ -18,7 +18,7 @@ import {
   MAX_FILE_BYTES,
   MAX_CASE_TOTAL_BYTES,
 } from '@satark/contracts';
-import { Header } from '../components/layout/Header.js';
+
 import { PaperSurface } from '../components/ui/PaperSurface.js';
 import { Button } from '../components/ui/Button.js';
 import { Badge } from '../components/ui/Badge.js';
@@ -78,6 +78,8 @@ export function CheckPage() {
   const hasInvalidFiles = evidenceQueue.some((item) => item.file.size > MAX_FILE_BYTES);
 
   const canAnalyze =
+    sessionStatus === 'ready' &&
+    userId !== null &&
     caseTitle.trim().length >= 3 &&
     evidenceQueue.length > 0 &&
     !isCountExceeded &&
@@ -182,10 +184,7 @@ export function CheckPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--satark-canvas)] text-[var(--satark-ink)] flex flex-col font-sans">
-      <Header />
-
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 md:py-12">
+    <div className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 md:py-12">
         {/* Header Title */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-3">
@@ -210,7 +209,23 @@ export function CheckPage() {
           </p>
         </div>
 
-        {/* Global Error Banner */}
+        {/* Session Status & Error Banners */}
+        {sessionStatus === 'checking' && (
+          <div className="mb-6 p-4 rounded-lg bg-[var(--satark-paper-muted)] border border-[var(--satark-border)] flex items-start gap-3">
+            <Loader2 className="w-5 h-5 flex-shrink-0 animate-spin text-[var(--satark-ink-muted)] mt-0.5" />
+            <div className="text-sm text-[var(--satark-ink-secondary)]">
+              <strong className="font-semibold">Initializing Secure Session:</strong> Establishing anonymous authenticated connection...
+            </div>
+          </div>
+        )}
+        {sessionStatus === 'unconfigured' && (
+          <div className="mb-6 p-4 rounded-lg bg-[var(--satark-danger-light)] border border-[var(--satark-danger-border)] text-[var(--satark-danger)] flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <strong className="font-semibold">Configuration Error:</strong> Supabase is not configured. Live analysis is disabled.
+            </div>
+          </div>
+        )}
         {globalError && (
           <div className="mb-6 p-4 rounded-lg bg-[var(--satark-danger-light)] border border-[var(--satark-danger-border)] text-[var(--satark-danger)] flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
@@ -393,7 +408,6 @@ export function CheckPage() {
             </div>
           )}
         </form>
-      </main>
     </div>
   );
 }

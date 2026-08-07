@@ -9,7 +9,7 @@ import type {
   Contradiction,
   Assessment,
 } from '@satark/contracts';
-import { Header } from '../components/layout/Header.js';
+
 import { EvidenceWorkspace } from '../features/workspace/components/EvidenceWorkspace.js';
 import type {
   DemoFixtureData,
@@ -49,39 +49,33 @@ export function LiveCasePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--satark-canvas)] flex flex-col font-sans">
-        <Header />
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8">
-          <Loader2 className="w-8 h-8 animate-spin text-[var(--satark-signal-orange)]" />
-          <p className="text-sm font-mono text-[var(--satark-ink-secondary)]">
-            Loading private case and evidence data...
-          </p>
-        </div>
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8">
+        <Loader2 className="w-8 h-8 animate-spin text-[var(--satark-signal-orange)]" />
+        <p className="text-sm font-mono text-[var(--satark-ink-secondary)]">
+          Loading private case and evidence data...
+        </p>
       </div>
     );
   }
 
   if (error || !caseRecord) {
     return (
-      <div className="min-h-screen bg-[var(--satark-canvas)] flex flex-col font-sans">
-        <Header />
-        <main className="flex-1 max-w-2xl mx-auto px-4 py-16 text-center">
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 mb-6 flex items-start gap-3 text-left">
-            <AlertTriangle className="w-6 h-6 flex-shrink-0 mt-0.5" />
-            <div>
-              <h2 className="text-base font-semibold">Case Access Restricted or Unavailable</h2>
-              <p className="text-sm mt-1">{error || 'The requested case could not be located.'}</p>
-            </div>
+      <main className="flex-1 max-w-2xl mx-auto px-4 py-16 text-center">
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 mb-6 flex items-start gap-3 text-left">
+          <AlertTriangle className="w-6 h-6 flex-shrink-0 mt-0.5" />
+          <div>
+            <h2 className="text-base font-semibold">Case Access Restricted or Unavailable</h2>
+            <p className="text-sm mt-1">{error || 'The requested case could not be located.'}</p>
           </div>
-          <Link
-            to="/check"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--satark-signal-orange)] text-white font-medium text-sm hover:opacity-95"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Return to Evidence Ingestion</span>
-          </Link>
-        </main>
-      </div>
+        </div>
+        <Link
+          to="/check"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--satark-signal-orange)] text-white font-medium text-sm hover:opacity-95"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Return to Evidence Ingestion</span>
+        </Link>
+      </main>
     );
   }
 
