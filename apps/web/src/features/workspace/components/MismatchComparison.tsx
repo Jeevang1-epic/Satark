@@ -21,6 +21,7 @@ import { EvidenceFieldAnchor } from '@satark/contracts';
 interface MismatchComparisonProps {
   onNavigateToSource?:
     ((evidenceId: string, fieldAnchor?: EvidenceFieldAnchor | undefined) => void) | undefined;
+  contradiction?: import('@satark/contracts').Contradiction | undefined;
   evidenceIds?:
     | {
         whatsappId: string;
@@ -33,6 +34,7 @@ interface MismatchComparisonProps {
 
 export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
   onNavigateToSource,
+  contradiction,
   evidenceIds = {
     whatsappId: 'e0000000-0000-4000-8000-000000000001',
     audioId: 'e0000000-0000-4000-8000-000000000002',
@@ -40,6 +42,12 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
     qrId: 'e0000000-0000-4000-8000-000000000004',
   },
 }) => {
+  if (!contradiction) return null;
+
+  const leftText = contradiction.leftRef?.accessibleLabel || 'Claimed Authority';
+  const rightText = contradiction.rightRef?.accessibleLabel || 'Unknown Beneficiary';
+  const explanation = contradiction.explanation || 'Contradiction detected between evidence items.';
+
   const {
     isRevealed,
     stage,
@@ -158,8 +166,8 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                   <div
                     className={`font-semibold text-xs mt-0.5 truncate ${isActive ? 'text-[var(--satark-ink)]' : 'text-[var(--satark-ink-secondary)]'}`}
                   >
-                    {s === 1 && '1. Claimed authority'}
-                    {s === 2 && '2. Seeded payment beneficiary'}
+                    {s === 1 && '1. Claimed Authority'}
+                    {s === 2 && '2. Decoded Beneficiary'}
                     {s === 3 && '3. Identity mismatch'}
                   </div>
                 </button>
@@ -197,10 +205,7 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                     Claimed Entity
                   </span>
                   <p className="font-bold text-sm text-[var(--satark-ink)]">
-                    National Security Services
-                  </p>
-                  <p className="text-xs text-[var(--satark-ink-secondary)]">
-                    Central Cyber Crime Investigation Directorate
+                    {leftText}
                   </p>
                 </div>
 
@@ -208,11 +213,8 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                   <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
                     Purported Officer &amp; Mandate
                   </span>
-                  <p className="font-bold text-sm text-[var(--satark-ink)]">
-                    DSP Sharma (Cyber Cell)
-                  </p>
                   <p className="text-xs text-[var(--satark-ink-secondary)]">
-                    Section 41A CrPC Arrest Warrant Notice
+                    Claimed in Evidence
                   </p>
                 </div>
               </div>
@@ -247,7 +249,7 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
             </PaperSurface>
           )}
 
-          {/* Stage 2 Content: Seeded Payment Beneficiary Extraction */}
+          {/* Stage 2 Content: Extracted Payment Beneficiary */}
           {stage === 2 && (
             <PaperSurface
               variant="sheet"
@@ -259,10 +261,10 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                   <UserCheck className="w-5 h-5 text-[var(--satark-signal-orange)]" />
                   <div>
                     <h4 className="font-bold text-base text-[var(--satark-ink)]">
-                      Stage 2: Seeded Payment Beneficiary Extraction
+                      Stage 2: Extracted Payment Beneficiary
                     </h4>
                     <p className="text-xs text-[var(--satark-ink-secondary)]">
-                      Seeded deterministic QR extraction from payment request
+                      Deterministic or AI Extraction from payment request
                     </p>
                   </div>
                 </div>
@@ -276,11 +278,10 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                 <CheckCircle2 className="w-4 h-4 text-[var(--satark-verified-green)] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold text-[var(--satark-ink)]">
-                    Seeded deterministic QR extraction
+                    Deterministic or AI Extraction
                   </p>
                   <p className="text-[11px] text-[var(--satark-ink-muted)] mt-0.5">
-                    No live QR image was processed in this demonstration. Parsed parameters
-                    represent seeded demo fixtures.
+                    Beneficiary extracted directly from the provided evidence.
                   </p>
                 </div>
               </div>
@@ -290,11 +291,8 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                   <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
                     Registered Payee Name
                   </span>
-                  <p className="font-bold text-base text-[var(--satark-ink)]">
-                    Ravi Kumar (Private Citizen)
-                  </p>
-                  <p className="font-mono text-xs font-bold text-[var(--satark-signal-orange)]">
-                    ravi.kumar1992@okicici
+                  <p className="font-bold text-sm text-[var(--satark-ink)]">
+                    {rightText}
                   </p>
                 </div>
 
@@ -302,11 +300,8 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                   <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
                     Account Type &amp; Demanded Amount
                   </span>
-                  <p className="font-bold text-sm text-[var(--satark-ink)]">
-                    Personal Savings UPI Handler
-                  </p>
-                  <p className="font-mono text-xs font-bold text-[var(--satark-signal-orange)]">
-                    ₹18,500.00 (ICICI Bank Retail Gateway)
+                  <p className="text-xs text-[var(--satark-ink-secondary)]">
+                    Extracted Beneficiary
                   </p>
                 </div>
               </div>
@@ -348,11 +343,8 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                     </Badge>
                   </div>
                   <h5 className="font-bold text-sm text-[var(--satark-ink)]">
-                    National Security Services
+                    {leftText}
                   </h5>
-                  <p className="text-xs text-[var(--satark-ink-secondary)]">
-                    Purported Central Cyber Cell demanding statutory bail deposit.
-                  </p>
                 </PaperSurface>
 
                 {/* Right: Payment Beneficiary Summary */}
@@ -371,11 +363,8 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                     </Badge>
                   </div>
                   <h5 className="font-bold text-sm text-[var(--satark-ink)]">
-                    Ravi Kumar (Private Citizen)
+                    {rightText}
                   </h5>
-                  <p className="font-mono text-xs font-bold text-[var(--satark-signal-orange)]">
-                    ravi.kumar1992@okicici
-                  </p>
                 </PaperSurface>
               </div>
 
@@ -389,7 +378,7 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                   <ShieldAlert className="w-5 h-5 text-[var(--satark-danger)] shrink-0 mt-0.5" />
                   <div className="space-y-1.5 text-xs text-[var(--satark-ink)]">
                     <h4 className="font-bold text-sm sm:text-base text-[var(--satark-danger)]">
-                      The claimed authority and payment beneficiary do not match.
+                      {explanation}
                     </h4>
                     <p className="font-bold text-xs sm:text-sm text-[var(--satark-ink)]">
                       High risk — pause before paying.
@@ -499,11 +488,8 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
 
               <div className="space-y-2">
                 <h4 className="font-bold text-base text-[var(--satark-ink)]">
-                  National Security Services
+                  {leftText}
                 </h4>
-                <p className="text-xs text-[var(--satark-ink-secondary)]">
-                  Central Cyber Crime Investigation Directorate
-                </p>
                 <div className="p-2.5 rounded-lg bg-[var(--satark-paper-muted)] border border-[var(--satark-border-subtle)] text-xs font-mono space-y-1">
                   <div>&bull; Mandate: Section 41A CrPC Arrest Warrant</div>
                   <div>&bull; Demand: ₹18,500 "Statutory Bail Deposit"</div>
@@ -537,11 +523,8 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
 
               <div className="space-y-2">
                 <h4 className="font-bold text-base text-[var(--satark-ink)]">
-                  Ravi Kumar (Private Citizen)
+                  {rightText}
                 </h4>
-                <p className="font-mono text-xs font-bold text-[var(--satark-signal-orange)]">
-                  ravi.kumar1992@okicici
-                </p>
                 <div className="p-2.5 rounded-lg bg-white border border-[var(--satark-signal-orange-border)] text-xs font-mono space-y-1">
                   <div>&bull; Account Type: Personal Savings Account</div>
                   <div>&bull; Provider: ICICI Bank Retail UPI</div>
@@ -571,7 +554,7 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
               <ShieldAlert className="w-5 h-5 text-[var(--satark-danger)] shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs text-[var(--satark-ink)]">
                 <h4 className="font-bold text-sm sm:text-base text-[var(--satark-danger)]">
-                  The claimed authority and payment beneficiary do not match.
+                  {explanation}
                 </h4>
                 <p className="font-bold text-xs sm:text-sm text-[var(--satark-ink)]">
                   High risk — pause before paying.

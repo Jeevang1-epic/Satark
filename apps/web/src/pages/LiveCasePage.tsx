@@ -106,6 +106,29 @@ export function LiveCasePage() {
   // Convert evidence items for rich workspace format
   const workspaceEvidence: RichEvidenceItem[] = evidenceItems.map((item) => {
     const modality = item.modality || item.kind;
+
+    let vpa: string | undefined;
+    let payeeName: string | undefined;
+    let amount: string | undefined;
+    let note: string | undefined;
+
+    if (item.clientQrPayload) {
+      try {
+        const payloadStr = item.clientQrPayload.trim();
+        if (payloadStr.startsWith('upi://')) {
+          const parsedUrl = new URL(payloadStr);
+          vpa = parsedUrl.searchParams.get('pa') || undefined;
+          payeeName = parsedUrl.searchParams.get('pn') || undefined;
+          amount = parsedUrl.searchParams.get('am') || undefined;
+          note = parsedUrl.searchParams.get('tn') || undefined;
+        }
+      } catch (_err) {
+        // Handle malformed payloads safely without breaking the UI
+      }
+    }
+
+    const itemFinding = findings.find((f) => f.sourceRefs?.some((r) => r.evidenceId === item.id));
+
     return {
       ...item,
       kind: modality,
@@ -115,9 +138,57 @@ export function LiveCasePage() {
       sourceLabel: item.originalName,
       details: {
         decodedUpiUri: item.clientQrPayload ?? undefined,
+        vpa,
+        payeeName,
+        amount,
+        note,
+        documentText: itemFinding?.detail || undefined,
+        audioTranscript: itemFinding?.detail || undefined,
+        sender: itemFinding?.title || undefined,
+        claimedAgency: itemFinding?.title || undefined,
       },
     };
   });
+
+  const dynamicSafeActions: DemoFixtureData['safeActions'] = [];
+  const hasPaymentDemand = findings.some((f) => f.category === 'payment_demand');
+  const hasCoercion = findings.some((f) => f.category === 'coercion');
+
+  if (contradictions.some((c) => c.ruleCode === 'CLAIMED_ORG_PAYMENT_IDENTITY_MISMATCH')) {
+    dynamicSafeActions.push({
+      id: 'act-identity-mismatch',
+      priority: 'immediate',
+      title: 'Do Not Transfer Funds',
+      instruction: 'Detected a mismatch between claimed authority and payment beneficiary. Do not transfer funds.',
+    });
+  } else if (hasPaymentDemand) {
+    dynamicSafeActions.push({
+      id: 'act-verify-payment',
+      priority: 'reporting',
+      title: 'Verify Payment Details Offline',
+      instruction: 'A payment is demanded. Verify the recipient identity through official offline channels before paying.',
+    });
+  }
+
+  if (hasCoercion) {
+    dynamicSafeActions.push({
+      id: 'act-report-coercion',
+      priority: 'reporting',
+      title: 'Report Coercive Threats',
+      instruction: 'Coercive language or threats of arrest were detected. Submit evidence to the National Cyber Crime Reporting Portal (cybercrime.gov.in / dial 1930).',
+      link: 'https://cybercrime.gov.in',
+      linkLabel: 'Visit 1930 Portal',
+    });
+  }
+  
+  if (dynamicSafeActions.length === 0) {
+    dynamicSafeActions.push({
+      id: 'act-proceed-caution',
+      priority: 'reporting',
+      title: 'Proceed with Caution',
+      instruction: 'No direct contradictions detected. Continue to verify all claims offline before proceeding.',
+    });
+  }
 
   const liveFixture: DemoFixtureData = {
     caseRecord,
@@ -144,23 +215,7 @@ export function LiveCasePage() {
       ],
       createdAt: analysis?.createdAt || caseRecord.createdAt,
     },
-    safeActions: [
-      {
-        id: 'action-1',
-        priority: 'immediate',
-        title: 'Do Not Transfer Funds',
-        instruction: 'Do not pay any amount to individual bank accounts or personal VPAs.',
-      },
-      {
-        id: 'action-2',
-        priority: 'reporting',
-        title: 'Report Incident to Cyber Crime Portal',
-        instruction:
-          'Submit evidence dossier to National Cyber Crime Reporting Portal (cybercrime.gov.in / dial 1930).',
-        link: 'https://cybercrime.gov.in',
-        linkLabel: 'Visit 1930 Portal',
-      },
-    ],
+    safeActions: dynamicSafeActions,
   };
 
   return (

@@ -15,13 +15,13 @@ export const REVEAL_STAGES: Record<RevealStage, RevealStageInfo> = {
     title: 'Claimed Authority',
     shortLabel: 'Authority Claim',
     description:
-      'Sender claims jurisdiction as National Security Services & Cyber Investigation Cell.',
+      'Sender claims official authority or law enforcement jurisdiction.',
   },
   2: {
     stage: 2,
-    title: 'Seeded Payment Beneficiary Extraction',
+    title: 'Extracted Payment Beneficiary',
     shortLabel: 'Beneficiary Extraction',
-    description: 'Decoded QR payload routes ₹18,500 directly to private personal UPI handle.',
+    description: 'Decoded QR/payment payload routes funds to recipient handle.',
   },
   3: {
     stage: 3,

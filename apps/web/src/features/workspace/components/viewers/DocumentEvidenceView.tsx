@@ -98,13 +98,13 @@ export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({
             </div>
           </div>
           <h4 className="font-bold text-lg uppercase tracking-wider">
-            National Security Services &amp; Central Cyber Cell
+            {item.details.claimedAgency || 'Claimed Authority / Official Document Header'}
           </h4>
           <p className="text-xs uppercase tracking-widest text-[var(--satark-ink-muted)]">
-            Enforcement &amp; Immediate Custody Directorate
+            Official Communication Artifact
           </p>
           <div className="text-[11px] font-mono font-normal pt-1">
-            Order Ref: SEC41A-ATTACHMENT-2026/048
+            Filename: {item.title}
           </div>
         </div>
 
@@ -118,26 +118,8 @@ export const DocumentEvidenceView: React.FC<DocumentEvidenceViewProps> = ({
               : ''
           }`}
         >
-          <p className="font-bold text-[var(--satark-ink)] uppercase text-[11px]">
-            NOTICE OF IMMEDIATE DIGITAL CUSTODY &amp; ACCOUNT ATTACHMENT
-          </p>
-          <p>
-            Whereas credible intelligence indicates your telecom and banking credentials are linked
-            to suspected illicit financial transactions under Investigation Docket #ND-4892.
-          </p>
-          <p>
-            You are hereby placed under{' '}
-            <span className="paper-highlight font-bold text-[var(--satark-ink)]">
-              Digital Custody / Remote Detention
-            </span>
-            . All linked savings accounts are marked for attachment pending clearance verification.
-          </p>
-          <p className="p-3 bg-[var(--satark-paper-muted)] rounded border border-[var(--satark-border-subtle)] text-[11px] font-mono">
-            <strong>ORDER:</strong> Remit statutory verification clearance deposit of{' '}
-            <strong className="text-[var(--satark-signal-orange)]">
-              ₹18,500/- (Eighteen Thousand Five Hundred Only)
-            </strong>{' '}
-            via the enclosed department QR code immediately.
+          <p className="whitespace-pre-wrap font-sans text-xs">
+            {item.details.documentText || 'PDF/Document Evidence item registered. Content extracted via multimodal analysis.'}
           </p>
         </div>
 

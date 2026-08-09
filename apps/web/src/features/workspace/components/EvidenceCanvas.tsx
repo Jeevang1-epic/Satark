@@ -5,7 +5,7 @@ import { AudioEvidenceView } from './viewers/AudioEvidenceView';
 import { DocumentEvidenceView } from './viewers/DocumentEvidenceView';
 import { PaymentEvidenceView } from './viewers/PaymentEvidenceView';
 import { MismatchComparison } from './MismatchComparison';
-import { EvidenceFieldAnchor } from '@satark/contracts';
+import { EvidenceFieldAnchor, Contradiction } from '@satark/contracts';
 
 interface EvidenceCanvasProps {
   selectedItem: RichEvidenceItem;
@@ -22,6 +22,7 @@ interface EvidenceCanvasProps {
         qrId: string;
       }
     | undefined;
+  contradictions?: Contradiction[];
 }
 
 export const EvidenceCanvas: React.FC<EvidenceCanvasProps> = ({
@@ -31,6 +32,7 @@ export const EvidenceCanvas: React.FC<EvidenceCanvasProps> = ({
   onNavigateToSource,
   onReturnToContradiction,
   evidenceIds,
+  contradictions = [],
 }) => {
   const renderViewer = () => {
     switch (selectedItem.kind) {
@@ -78,7 +80,17 @@ export const EvidenceCanvas: React.FC<EvidenceCanvasProps> = ({
   if (showMismatchOnly) {
     return (
       <div className="space-y-6">
-        <MismatchComparison onNavigateToSource={onNavigateToSource} evidenceIds={evidenceIds} />
+        {contradictions.length > 0 ? (
+          <MismatchComparison 
+            onNavigateToSource={onNavigateToSource} 
+            evidenceIds={evidenceIds} 
+            contradiction={contradictions[0]} 
+          />
+        ) : (
+          <div className="p-8 text-center text-sm text-[var(--satark-ink-muted)]">
+            No contradictions detected.
+          </div>
+        )}
       </div>
     );
   }
@@ -89,9 +101,15 @@ export const EvidenceCanvas: React.FC<EvidenceCanvasProps> = ({
       {renderViewer()}
 
       {/* Embedded Mismatch Comparison */}
-      <div className="pt-6 border-t border-[var(--satark-border)]">
-        <MismatchComparison onNavigateToSource={onNavigateToSource} evidenceIds={evidenceIds} />
-      </div>
+      {contradictions.length > 0 && (
+        <div className="pt-6 border-t border-[var(--satark-border)]">
+          <MismatchComparison 
+            onNavigateToSource={onNavigateToSource} 
+            evidenceIds={evidenceIds} 
+            contradiction={contradictions[0]} 
+          />
+        </div>
+      )}
     </div>
   );
 };

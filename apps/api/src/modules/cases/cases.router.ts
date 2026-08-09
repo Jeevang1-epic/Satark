@@ -233,7 +233,8 @@ casesRouter.post(
       return;
     }
 
-    const { evidenceId, originalName, mimeType, byteSize, sha256, storagePath, clientQrPayload } = parseResult.data;
+    const { evidenceId, originalName, mimeType, byteSize, sha256, storagePath, clientQrPayload } =
+      parseResult.data;
 
     try {
       const supabase = getSupabaseAdminClient();
@@ -298,10 +299,7 @@ casesRouter.post(
         res
           .status(400)
           .json(
-            createErrorEnvelope(
-              'LIMIT_EXCEEDED',
-              `File size exceeds maximum allowed of 10MB.`,
-            ),
+            createErrorEnvelope('LIMIT_EXCEEDED', `File size exceeds maximum allowed of 10MB.`),
           );
         return;
       }
@@ -310,10 +308,7 @@ casesRouter.post(
         res
           .status(400)
           .json(
-            createErrorEnvelope(
-              'UNSUPPORTED_MEDIA_TYPE',
-              `Unsupported file type: ${mimeType}`,
-            ),
+            createErrorEnvelope('UNSUPPORTED_MEDIA_TYPE', `Unsupported file type: ${mimeType}`),
           );
         return;
       }
@@ -352,9 +347,9 @@ casesRouter.post(
         return;
       }
 
-      const fileMeta = listData.find(f => f.name === fileName);
+      const fileMeta = listData.find((f) => f.name === fileName);
       if (!fileMeta) {
-         res
+        res
           .status(404)
           .json(
             createErrorEnvelope(
@@ -529,6 +524,11 @@ casesRouter.post(
           created_at: now,
         });
 
+        await supabase
+          .from('cases')
+          .update({ status: 'failed', updated_at: now })
+          .eq('id', caseId);
+
         res
           .status(500)
           .json(createErrorEnvelope('ANALYSIS_FAILED', `Multimodal analysis failed: ${errMsg}`));
@@ -601,6 +601,13 @@ casesRouter.post(
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Analysis failed';
+      try {
+        const supabase = getSupabaseAdminClient();
+        await supabase
+          .from('cases')
+          .update({ status: 'failed', updated_at: new Date().toISOString() })
+          .eq('id', caseId);
+      } catch (_) {}
       res.status(500).json(createErrorEnvelope('INTERNAL_ERROR', message));
     }
   },

@@ -41,9 +41,14 @@ export function CheckPage() {
   // Form & Workflow States
   const [caseTitle, setCaseTitle] = useState('Urgent Police Verification Case');
   const [evidenceQueue, setEvidenceQueue] = useState<QueuedEvidenceItem[]>([]);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [currentStep, setCurrentStep] = useState<string>('');
   const [globalError, setGlobalError] = useState<string | null>(null);
+
+  // Pipeline State
+  type PipelineState = 'idle' | 'creating_case' | 'uploading' | 'analyzing' | 'completed' | 'failed';
+  const [pipelineState, setPipelineState] = useState<PipelineState>('idle');
+  const [createdCaseId, setCreatedCaseId] = useState<string | null>(null);
+  const [uploadedEvidenceIds, setUploadedEvidenceIds] = useState<Set<string>>(new Set());
 
   // Auth / Session State
   const [sessionStatus, setSessionStatus] = useState<
@@ -77,6 +82,8 @@ export function CheckPage() {
   const isTotalBytesExceeded = totalBytes > MAX_CASE_TOTAL_BYTES;
   const hasInvalidFiles = evidenceQueue.some((item) => item.file.size > MAX_FILE_BYTES);
 
+  const isProcessing = ['creating_case', 'uploading', 'analyzing'].includes(pipelineState);
+
   const canAnalyze =
     sessionStatus === 'ready' &&
     userId !== null &&
@@ -89,6 +96,11 @@ export function CheckPage() {
 
   // Handle file addition
   const handleFilesAdded = useCallback(async (files: FileList | File[]) => {
+    if (createdCaseId) {
+      setGlobalError('Cannot modify files after case creation has started.');
+      return;
+    }
+
     setGlobalError(null);
     const newItems: QueuedEvidenceItem[] = [];
 
@@ -123,10 +135,11 @@ export function CheckPage() {
       const combined = [...prev, ...newItems];
       return combined.slice(0, MAX_FILES_PER_CASE + 2); // keep bounded
     });
-  }, []);
+  }, [createdCaseId]);
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    if (createdCaseId) return;
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       void handleFilesAdded(e.dataTransfer.files);
     }
@@ -137,6 +150,7 @@ export function CheckPage() {
   };
 
   const handleRemoveItem = (id: string) => {
+    if (createdCaseId) return;
     setEvidenceQueue((prev) => prev.filter((item) => item.id !== id));
   };
 
@@ -145,35 +159,46 @@ export function CheckPage() {
     e.preventDefault();
     if (!canAnalyze) return;
 
-    setIsProcessing(true);
     setGlobalError(null);
 
     try {
+      let activeCaseId = createdCaseId;
+
       // 1. Create Case
-      setCurrentStep('1. Creating persisted case record...');
-      const createdCase = await createLiveCase(caseTitle.trim());
+      if (!activeCaseId) {
+        setPipelineState('creating_case');
+        setCurrentStep('1. Creating persisted case record...');
+        const createdCase = await createLiveCase(caseTitle.trim());
+        activeCaseId = createdCase.id;
+        setCreatedCaseId(activeCaseId);
+      }
 
       // 2. Upload Evidence Items
-      setCurrentStep(`2. Ingesting and storing ${evidenceQueue.length} evidence items...`);
+      setPipelineState('uploading');
+      setCurrentStep(`2. Ingesting and storing evidence items...`);
       for (let i = 0; i < evidenceQueue.length; i++) {
         const item = evidenceQueue[i];
-        if (!item) continue;
+        if (!item || uploadedEvidenceIds.has(item.id)) continue;
+        
         setCurrentStep(`2. Ingesting (${i + 1}/${evidenceQueue.length}): ${item.file.name}...`);
-
-        await uploadEvidenceFile(createdCase.id, item.file, item.qrResult?.rawPayload ?? null);
+        await uploadEvidenceFile(activeCaseId, item.file, item.qrResult?.rawPayload ?? null);
+        
+        setUploadedEvidenceIds((prev) => new Set(prev).add(item.id));
       }
 
       // 3. Trigger Gemini & Contradiction Analysis
+      setPipelineState('analyzing');
       setCurrentStep(
         '3. Running multimodal Gemini extraction & deterministic contradiction engine...',
       );
-      await triggerLiveAnalysis(createdCase.id);
+      await triggerLiveAnalysis(activeCaseId);
 
       // 4. Redirect to Live Workspace
+      setPipelineState('completed');
       setCurrentStep('4. Analysis complete. Launching Evidence OS workspace...');
-      navigate(`/cases/${createdCase.id}`);
+      navigate(`/cases/${activeCaseId}`);
     } catch (err) {
-      setIsProcessing(false);
+      setPipelineState('failed');
       setCurrentStep('');
       setGlobalError(
         err instanceof Error
@@ -246,7 +271,7 @@ export function CheckPage() {
               required
               value={caseTitle}
               onChange={(e) => setCaseTitle(e.target.value)}
-              disabled={isProcessing}
+              disabled={isProcessing || createdCaseId !== null}
               placeholder="e.g. Telecom Verification & Digital Arrest Threat"
               className="w-full px-4 py-2.5 rounded-lg border border-[var(--satark-border)] bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--satark-signal-orange)] font-medium text-base"
             />
@@ -294,7 +319,7 @@ export function CheckPage() {
                 onChange={(e) => {
                   if (e.target.files) void handleFilesAdded(e.target.files);
                 }}
-                disabled={isProcessing}
+                disabled={isProcessing || createdCaseId !== null}
                 className="hidden"
               />
               <Upload className="w-8 h-8 text-[var(--satark-signal-orange)] mx-auto mb-3 opacity-80" />
@@ -313,11 +338,16 @@ export function CheckPage() {
                   const isImage = item.file.type.startsWith('image/');
                   const isAudio = item.file.type.startsWith('audio/');
                   const isPdf = item.file.type === 'application/pdf';
+                  const isUploaded = uploadedEvidenceIds.has(item.id);
 
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border border-[var(--satark-border)] bg-[var(--satark-paper-pure)] gap-3"
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border gap-3 ${
+                        isUploaded 
+                          ? 'border-[var(--satark-verified-green)] bg-[var(--satark-paper-muted)] opacity-80' 
+                          : 'border-[var(--satark-border)] bg-[var(--satark-paper-pure)]'
+                      }`}
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <div className="p-2 rounded-md bg-[var(--satark-paper-muted)] border border-[var(--satark-border)] text-[var(--satark-signal-orange)] flex-shrink-0">
@@ -357,7 +387,7 @@ export function CheckPage() {
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(item.id)}
-                          disabled={isProcessing}
+                          disabled={isProcessing || createdCaseId !== null}
                           aria-label={`Remove ${item.file.name}`}
                           className="p-1.5 rounded text-[var(--satark-ink-muted)] hover:text-red-600 hover:bg-red-50 transition-colors"
                         >
@@ -393,7 +423,7 @@ export function CheckPage() {
                 </>
               ) : (
                 <>
-                  <span>Run Multimodal Analysis</span>
+                  <span>{createdCaseId ? 'Retry Analysis' : 'Run Multimodal Analysis'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

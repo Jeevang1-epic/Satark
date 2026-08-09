@@ -277,7 +277,7 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-mono text-[var(--satark-ink-muted)]">
             <span className="font-semibold text-[var(--satark-ink)]">Full Evidence Transcript</span>
-            <span>Verified Seeded Transcript</span>
+            <span>Extracted Transcript</span>
           </div>
 
           <div
@@ -289,29 +289,8 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
                 : 'border-[#E5E0D4]'
             }`}
           >
-            <p>
-              "Listen carefully. I am{' '}
-              <span className="paper-highlight font-bold">
-                DSP Sharma from National Security Services
-              </span>{' '}
-              Cyber Investigation Cell. Your telecom identifier was traced in illegal financial
-              transactions."
-            </p>
-            <p>
-              "
-              <span className="bg-[var(--satark-danger-light)] text-[var(--satark-danger)] font-bold px-1 rounded">
-                You are strictly prohibited from disconnecting this call or informing any family
-                member or local police.
-              </span>
-              "
-            </p>
-            <p>
-              "You must clear the security bond of eighteen thousand five hundred rupees immediately
-              on the government payment QR sent to your chat. If you disconnect,{' '}
-              <span className="bg-[var(--satark-signal-orange-light)] text-[var(--satark-signal-orange)] font-bold px-1 rounded">
-                local patrol units will arrive in thirty minutes.
-              </span>
-              "
+            <p className="whitespace-pre-wrap">
+              {item.details.audioTranscript || 'Audio evidence artifact ingested. No transcript available.'}
             </p>
 
             {/* Progressive speech highlight marker (if boundary events triggered) */}

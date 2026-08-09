@@ -92,26 +92,8 @@ export const MessageEvidenceView: React.FC<MessageEvidenceViewProps> = ({
               : 'border-[#E5E0D4]'
           }`}
         >
-          <p>
-            <span className="paper-highlight font-bold text-[var(--satark-ink)]">
-              FINAL WARNING: Case Ref #ND-4892/2026.
-            </span>
-          </p>
-          <p>
-            A Non-Bailable Arrest Warrant has been registered against your Aadhaar/PAN for financial
-            irregularities. You are under immediate{' '}
-            <span className="bg-[var(--satark-danger-light)] text-[var(--satark-danger)] font-bold px-1 rounded">
-              Digital Arrest
-            </span>
-            .
-          </p>
-          <p>
-            Settle verification security bond of{' '}
-            <span className="bg-[var(--satark-caution-amber-light)] text-[var(--satark-caution-amber)] font-bold px-1 rounded">
-              INR 18,500
-            </span>{' '}
-            before <span className="paper-highlight font-bold">11:30 AM</span> to initiate
-            clearance, otherwise physical dispatch team will arrive.
+          <p className="whitespace-pre-wrap font-sans text-xs">
+            {item.details.documentText || 'Instant message content received.'}
           </p>
         </div>
 
@@ -127,7 +109,9 @@ export const MessageEvidenceView: React.FC<MessageEvidenceViewProps> = ({
             <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
               Claimed Organization
             </span>
-            <p className="font-semibold text-[var(--satark-ink)]">{item.details.claimedAgency}</p>
+            <p className="font-semibold text-[var(--satark-ink)]">
+              {item.details.claimedAgency || 'Not Extracted'}
+            </p>
           </div>
           <div
             className={`p-2.5 rounded bg-white border space-y-1 transition-all ${
@@ -137,10 +121,10 @@ export const MessageEvidenceView: React.FC<MessageEvidenceViewProps> = ({
             }`}
           >
             <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
-              Demanded Penalty
+              Demanded Amount / Deadline
             </span>
             <p className="font-mono font-bold text-[var(--satark-signal-orange)]">
-              ₹18,500.00 (Deadline: 11:30 AM)
+              {item.details.amount ? `₹${item.details.amount}` : 'Not Specified'}
             </p>
           </div>
         </div>

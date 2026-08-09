@@ -89,7 +89,7 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({
                 </span>
               </div>
               <span className="inline-block text-[11px] font-mono font-bold text-[var(--satark-signal-orange)]">
-                ₹18,500.00
+                {item.details.amount ? `₹${item.details.amount}` : 'Amount Unspecified'}
               </span>
             </div>
           </div>
@@ -114,18 +114,20 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({
               <div className="bg-[var(--satark-signal-orange-light)]/40 p-3 rounded-lg border border-[var(--satark-signal-orange-border)] space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[var(--satark-signal-orange)] font-mono">
-                    {item.details.vpa}
+                    {item.details.vpa || item.details.decodedUpiUri || 'No VPA / Payload Extracted'}
                   </span>
                   <Badge variant="signal" size="sm">
-                    Individual VPA
+                    UPI Beneficiary
                   </Badge>
                 </div>
                 <p className="text-xs text-[var(--satark-ink)] font-semibold">
-                  Name: {item.details.payeeName} (Private Citizen)
+                  Name: {item.details.payeeName || 'Not Specified'}
                 </p>
-                <p className="text-[11px] text-[var(--satark-ink-secondary)]">
-                  Bank Provider: ICICI Bank UPI Handler (@okicici)
-                </p>
+                {item.details.vpa && (
+                  <p className="text-[11px] text-[var(--satark-ink-secondary)]">
+                    Handle: {item.details.vpa}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -161,9 +163,9 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({
                   <td className="py-2 px-3 font-semibold text-[var(--satark-ink-muted)]">
                     pa (Payee VPA)
                   </td>
-                  <td className="py-2 px-3">ravi.kumar1992@okicici</td>
+                  <td className="py-2 px-3">{item.details.vpa || 'N/A'}</td>
                   <td className="py-2 px-3 text-[var(--satark-signal-orange)] font-bold">
-                    ravi.kumar1992@okicici
+                    {item.details.vpa || 'N/A'}
                   </td>
                 </tr>
                 <tr
@@ -176,8 +178,8 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({
                   <td className="py-2 px-3 font-semibold text-[var(--satark-ink-muted)]">
                     pn (Payee Name)
                   </td>
-                  <td className="py-2 px-3">Ravi%20Kumar</td>
-                  <td className="py-2 px-3 font-bold">Ravi Kumar</td>
+                  <td className="py-2 px-3">{item.details.payeeName || 'N/A'}</td>
+                  <td className="py-2 px-3 font-bold">{item.details.payeeName || 'N/A'}</td>
                 </tr>
                 <tr
                   className={
@@ -187,15 +189,15 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({
                   <td className="py-2 px-3 font-semibold text-[var(--satark-ink-muted)]">
                     am (Amount)
                   </td>
-                  <td className="py-2 px-3">18500.00</td>
-                  <td className="py-2 px-3 font-bold">INR 18,500.00</td>
+                  <td className="py-2 px-3">{item.details.amount || 'N/A'}</td>
+                  <td className="py-2 px-3 font-bold">{item.details.amount ? `INR ${item.details.amount}` : 'N/A'}</td>
                 </tr>
                 <tr>
                   <td className="py-2 px-3 font-semibold text-[var(--satark-ink-muted)]">
                     tn (Transaction Note)
                   </td>
-                  <td className="py-2 px-3">Verification%20Fee%20ND4892</td>
-                  <td className="py-2 px-3">Verification Fee ND4892</td>
+                  <td className="py-2 px-3">{item.details.note || 'N/A'}</td>
+                  <td className="py-2 px-3">{item.details.note || 'N/A'}</td>
                 </tr>
               </tbody>
             </table>
@@ -208,11 +210,11 @@ export const PaymentEvidenceView: React.FC<PaymentEvidenceViewProps> = ({
         <AlertOctagon className="w-4 h-4 text-[var(--satark-signal-orange)] shrink-0 mt-0.5" />
         <div>
           <p className="font-bold text-[var(--satark-signal-orange)] mb-0.5">
-            Key Financial Contradiction Found:
+            Key Financial Route Inspection:
           </p>
           <p>
-            Payment handler routes to a personal Google Pay / ICICI account (
-            <strong className="underline">ravi.kumar1992@okicici</strong>). Government agencies and
+            Payment handler routes to address (
+            <strong className="underline">{item.details.vpa || 'Extracted VPA'}</strong>). Government agencies and
             cyber police never receive bond deposits on private individual handles.
           </p>
         </div>

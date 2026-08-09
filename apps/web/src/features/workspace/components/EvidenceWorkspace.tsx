@@ -148,6 +148,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
               onNavigateToSource={handleNavigateToSource}
               onReturnToContradiction={handleReturnToContradiction}
               evidenceIds={evidenceIds}
+              contradictions={fixture.contradictions}
             />
           </div>
 
@@ -183,6 +184,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
               onNavigateToSource={handleNavigateToSource}
               onReturnToContradiction={handleReturnToContradiction}
               evidenceIds={evidenceIds}
+              contradictions={fixture.contradictions}
             />
           )}
 
@@ -194,6 +196,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
               onNavigateToSource={handleNavigateToSource}
               onReturnToContradiction={handleReturnToContradiction}
               evidenceIds={evidenceIds}
+              contradictions={fixture.contradictions}
             />
           )}
 
