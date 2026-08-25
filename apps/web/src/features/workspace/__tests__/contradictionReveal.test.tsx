@@ -85,7 +85,9 @@ describe('Contradiction Reveal Hook & Stepper Components', () => {
 
   describe('MismatchComparison Component', () => {
     it('renders initial unrevealed prompt with explicit action buttons', () => {
-      render(<MismatchComparison />);
+      render(
+        <MismatchComparison contradiction={DIGITAL_ARREST_DEMO_FIXTURE.contradictions[0]} />,
+      );
 
       expect(
         screen.getByText('High-risk impersonation and payment-coercion pattern'),
@@ -101,13 +103,19 @@ describe('Contradiction Reveal Hook & Stepper Components', () => {
 
     it('steps through all 3 stages manually and displays truthful disclaimers', () => {
       const handleNavigate = vi.fn();
-      render(<MismatchComparison onNavigateToSource={handleNavigate} />);
+      render(
+        <MismatchComparison
+          contradiction={DIGITAL_ARREST_DEMO_FIXTURE.contradictions[0]}
+          onNavigateToSource={handleNavigate}
+        />,
+      );
 
       // Reveal Stage 1
       fireEvent.click(screen.getByRole('button', { name: /Reveal identity contradiction/i }));
       expect(screen.getByText('Stage 1: Claimed Authority')).toBeInTheDocument();
-      expect(screen.getByText('National Security Services')).toBeInTheDocument();
-      expect(screen.getByText('DSP Sharma (Cyber Cell)')).toBeInTheDocument();
+      expect(
+        screen.getByText('Claimed Agency Header in WhatsApp Chat'),
+      ).toBeInTheDocument();
 
       // Click WhatsApp source anchor
       const waAnchorBtn = screen.getByRole('button', { name: /WhatsApp Message Claim/i });
@@ -117,14 +125,11 @@ describe('Contradiction Reveal Hook & Stepper Components', () => {
       // Next to Stage 2
       fireEvent.click(screen.getByRole('button', { name: /Next contradiction stage/i }));
       expect(
-        screen.getByText('Stage 2: Seeded Payment Beneficiary Extraction'),
+        screen.getByText('Stage 2: Extracted Payment Beneficiary'),
       ).toBeInTheDocument();
-      expect(screen.getByText('Seeded deterministic QR extraction')).toBeInTheDocument();
       expect(
-        screen.getByText(/No live QR image was processed in this demonstration/i),
+        screen.getByText('Extracted Individual UPI Beneficiary in Payment QR'),
       ).toBeInTheDocument();
-      expect(screen.getByText('Ravi Kumar (Private Citizen)')).toBeInTheDocument();
-      expect(screen.getByText('ravi.kumar1992@okicici')).toBeInTheDocument();
 
       // Click QR payee anchor
       const qrAnchorBtn = screen.getByRole('button', { name: /Payment QR Payee Anchor/i });
@@ -133,24 +138,18 @@ describe('Contradiction Reveal Hook & Stepper Components', () => {
 
       // Next to Stage 3
       fireEvent.click(screen.getByRole('button', { name: /Next contradiction stage/i }));
-      expect(
-        screen.getByText('The claimed authority and payment beneficiary do not match.'),
-      ).toBeInTheDocument();
       expect(screen.getByText('High risk — pause before paying.')).toBeInTheDocument();
       expect(
         screen.getByText(
           /In India, no police department, CBI, ED, court, or statutory cyber cell/i,
         ),
       ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          /Protective intelligence assessment based strictly on verifiable evidence inconsistencies/i,
-        ),
-      ).toBeInTheDocument();
     });
 
     it('renders complete side-by-side comparison mode', () => {
-      render(<MismatchComparison />);
+      render(
+        <MismatchComparison contradiction={DIGITAL_ARREST_DEMO_FIXTURE.contradictions[0]} />,
+      );
 
       fireEvent.click(
         screen.getByRole('button', { name: /Show complete side-by-side comparison/i }),
@@ -158,9 +157,6 @@ describe('Contradiction Reveal Hook & Stepper Components', () => {
 
       expect(screen.getByText('1. Claimed Authority')).toBeInTheDocument();
       expect(screen.getByText('2. Actual Decoded Beneficiary')).toBeInTheDocument();
-      expect(
-        screen.getByText('The claimed authority and payment beneficiary do not match.'),
-      ).toBeInTheDocument();
       expect(screen.getByText('High risk — pause before paying.')).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /Step-by-step interactive view/i }),

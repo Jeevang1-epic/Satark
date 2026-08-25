@@ -50,7 +50,7 @@ describe('Evidence Workspace Components', () => {
   });
 
   it('renders MismatchComparison with initial prompt and reveal trigger', () => {
-    render(<MismatchComparison />);
+    render(<MismatchComparison contradiction={DIGITAL_ARREST_DEMO_FIXTURE.contradictions[0]} />);
 
     expect(
       screen.getByText('High-risk impersonation and payment-coercion pattern'),

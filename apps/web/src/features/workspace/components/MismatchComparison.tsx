@@ -42,11 +42,9 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
     qrId: 'e0000000-0000-4000-8000-000000000004',
   },
 }) => {
-  if (!contradiction) return null;
-
-  const leftText = contradiction.leftRef?.accessibleLabel || 'Claimed Authority';
-  const rightText = contradiction.rightRef?.accessibleLabel || 'Unknown Beneficiary';
-  const explanation = contradiction.explanation || 'Contradiction detected between evidence items.';
+  const leftText = contradiction?.leftRef?.accessibleLabel || 'Claimed Authority';
+  const rightText = contradiction?.rightRef?.accessibleLabel || 'Unknown Beneficiary';
+  const explanation = contradiction?.explanation || 'Contradiction detected between evidence items.';
 
   const {
     isRevealed,
