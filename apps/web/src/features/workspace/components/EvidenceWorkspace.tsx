@@ -28,9 +28,9 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
   const [isDossierOpen, setIsDossierOpen] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('inspection');
 
-  const selectedItem: RichEvidenceItem =
+  const selectedItem: RichEvidenceItem | undefined =
     fixture.evidenceItems.find((item: RichEvidenceItem) => item.id === selectedEvidenceId) ||
-    fixture.evidenceItems[0]!;
+    fixture.evidenceItems[0];
 
   const evidenceIds = {
     whatsappId: fixture.evidenceItems.find((i) => i.kind === 'text')?.id || '',
@@ -132,7 +132,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
           <div className="col-span-3 sticky top-4">
             <EvidenceNavigator
               items={fixture.evidenceItems}
-              selectedId={selectedItem.id}
+              selectedId={selectedItem?.id || ''}
               onSelectItem={(id) => {
                 setSelectedEvidenceId(id);
                 setHighlightedAnchor(null);
@@ -142,14 +142,20 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
 
           {/* Center Canvas: Evidence & Mismatch Viewers (6 cols) */}
           <div className="col-span-6 space-y-6">
-            <EvidenceCanvas
-              selectedItem={selectedItem}
-              highlightedAnchor={highlightedAnchor}
-              onNavigateToSource={handleNavigateToSource}
-              onReturnToContradiction={handleReturnToContradiction}
-              evidenceIds={evidenceIds}
-              contradictions={fixture.contradictions}
-            />
+            {selectedItem ? (
+              <EvidenceCanvas
+                selectedItem={selectedItem}
+                highlightedAnchor={highlightedAnchor}
+                onNavigateToSource={handleNavigateToSource}
+                onReturnToContradiction={handleReturnToContradiction}
+                evidenceIds={evidenceIds}
+                contradictions={fixture.contradictions}
+              />
+            ) : (
+              <div className="p-8 text-center text-sm font-mono text-[var(--satark-ink-secondary)] bg-[var(--satark-paper-pure)] rounded-xl border border-[var(--satark-border)]">
+                No evidence artifacts uploaded for this case yet.
+              </div>
+            )}
           </div>
 
           {/* Right Rail: Intelligence & Safe Actions (3 cols) */}
@@ -168,7 +174,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
           {activeMobileTab === 'evidence' && (
             <EvidenceNavigator
               items={fixture.evidenceItems}
-              selectedId={selectedItem.id}
+              selectedId={selectedItem?.id || ''}
               onSelectItem={(id) => {
                 setSelectedEvidenceId(id);
                 setHighlightedAnchor(null);
@@ -177,7 +183,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
             />
           )}
 
-          {activeMobileTab === 'inspection' && (
+          {activeMobileTab === 'inspection' && selectedItem && (
             <EvidenceCanvas
               selectedItem={selectedItem}
               highlightedAnchor={highlightedAnchor}
@@ -188,7 +194,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
             />
           )}
 
-          {activeMobileTab === 'mismatch' && (
+          {activeMobileTab === 'mismatch' && selectedItem && (
             <EvidenceCanvas
               selectedItem={selectedItem}
               showMismatchOnly
