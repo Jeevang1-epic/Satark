@@ -10,36 +10,95 @@ import { getOrCreateAnonymousSession, getSupabaseClient } from './supabase.js';
 
 const API_BASE = '/api/v1';
 
-async function getAuthHeader(): Promise<Record<string, string>> {
+/**
+ * Retrieves a guaranteed valid Supabase session token or throws a truthful error.
+ */
+async function getRequiredAuthSession(): Promise<{ accessToken: string; userId: string }> {
   const sessionResult = await getOrCreateAnonymousSession();
-  if (sessionResult.accessToken) {
-    return {
-      Authorization: `Bearer ${sessionResult.accessToken}`,
-    };
+  if (sessionResult.error || !sessionResult.accessToken || !sessionResult.userId) {
+    throw new Error(
+      `Authentication required: ${sessionResult.error || 'Unable to establish an anonymous session.'}`,
+    );
   }
-  return {};
+  return {
+    accessToken: sessionResult.accessToken,
+    userId: sessionResult.userId,
+  };
 }
 
+/**
+ * Handles JSON parsing and API envelope extraction.
+ */
 async function handleResponse<T>(res: Response): Promise<T> {
-  let json;
+  let json: ApiResponseEnvelope<T> | ApiErrorEnvelope | null = null;
   let text = '';
   try {
     text = await res.text();
     json = JSON.parse(text);
-  } catch (err) {
+  } catch (_err) {
     if (!res.ok) {
-      throw new Error(`Request failed with HTTP status ${res.status}: ${text.slice(0, 100)}...`);
+      throw new Error(`Server returned HTTP ${res.status}: ${text.slice(0, 150)}`);
     }
     throw new Error('Failed to parse server response as JSON');
   }
 
   if (!res.ok) {
-    const errorJson = json as ApiErrorEnvelope;
-    const errorMsg = errorJson?.error?.message || `Request failed with HTTP status ${res.status}`;
+    const errorEnvelope = json as ApiErrorEnvelope;
+    const errorMsg =
+      errorEnvelope?.error?.message || `Request failed with HTTP status ${res.status}`;
     throw new Error(errorMsg);
   }
+
   return (json as ApiResponseEnvelope<T>).data;
 }
+
+/**
+ * Central authenticated request handler.
+ * Automatically attaches Bearer token, handles content types, and retries once on 401.
+ */
+export async function authenticatedFetch<T>(
+  endpoint: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const { accessToken } = await getRequiredAuthSession();
+
+  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
+
+  const headers = new Headers(options.headers || {});
+  headers.set('Authorization', `Bearer ${accessToken}`);
+
+  // Default to JSON if body is a string and Content-Type is not explicitly set
+  if (options.body && typeof options.body === 'string' && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  let res = await fetch(url, {
+    ...options,
+    headers,
+  });
+
+  // If unauthorized (e.g. token expired mid-session), attempt one token refresh and retry
+  if (res.status === 401) {
+    const client = getSupabaseClient();
+    if (client) {
+      const { data: refreshData, error: refreshError } = await client.auth.refreshSession();
+      const newSession = refreshData.session;
+      if (!refreshError && newSession?.access_token) {
+        headers.set('Authorization', `Bearer ${newSession.access_token}`);
+        res = await fetch(url, {
+          ...options,
+          headers,
+        });
+      }
+    }
+  }
+
+  return handleResponse<T>(res);
+}
+
+// -----------------------------------------------------------------------------
+// Public Typed API Endpoints
+// -----------------------------------------------------------------------------
 
 export async function fetchHealth(): Promise<HealthData> {
   const res = await fetch(`${API_BASE}/health`);
@@ -47,17 +106,10 @@ export async function fetchHealth(): Promise<HealthData> {
 }
 
 export async function createLiveCase(title: string): Promise<Case> {
-  const authHeaders = await getAuthHeader();
-  const res = await fetch(`${API_BASE}/cases`, {
+  return authenticatedFetch<Case>('/cases', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders,
-    },
     body: JSON.stringify({ title }),
   });
-
-  return handleResponse<Case>(res);
 }
 
 export async function fetchLiveCase(caseId: string): Promise<{
@@ -65,18 +117,11 @@ export async function fetchLiveCase(caseId: string): Promise<{
   evidenceItems: EvidenceItem[];
   analysis?: Analysis | undefined;
 }> {
-  const authHeaders = await getAuthHeader();
-  const res = await fetch(`${API_BASE}/cases/${caseId}`, {
-    headers: {
-      ...authHeaders,
-    },
-  });
-
-  return handleResponse<{
+  return authenticatedFetch<{
     case: Case;
     evidenceItems: EvidenceItem[];
     analysis?: Analysis | undefined;
-  }>(res);
+  }>(`/cases/${caseId}`);
 }
 
 export async function uploadEvidenceFile(
@@ -85,13 +130,13 @@ export async function uploadEvidenceFile(
   clientQrPayload?: string | null,
 ): Promise<EvidenceItem> {
   const supabase = getSupabaseClient();
-  if (!supabase) throw new Error('Supabase client not configured');
+  if (!supabase) {
+    throw new Error('Supabase client is not configured. Cannot upload evidence.');
+  }
 
-  const authHeaders = await getAuthHeader();
-  const sessionResult = await getOrCreateAnonymousSession();
-  const userId = sessionResult.userId;
-  if (!userId) throw new Error('Not authenticated');
+  const { userId } = await getRequiredAuthSession();
 
+  // Compute SHA-256 client-side
   const buffer = await file.arrayBuffer();
   const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
@@ -109,7 +154,7 @@ export async function uploadEvidenceFile(
     });
 
   if (uploadError) {
-    throw new Error(`Upload failed: ${uploadError.message}`);
+    throw new Error(`Evidence upload failed: ${uploadError.message}`);
   }
 
   const payload = {
@@ -122,40 +167,23 @@ export async function uploadEvidenceFile(
     clientQrPayload: clientQrPayload || null,
   };
 
-  const res = await fetch(`${API_BASE}/cases/${caseId}/evidence`, {
+  return authenticatedFetch<EvidenceItem>(`/cases/${caseId}/evidence`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders,
-    },
     body: JSON.stringify(payload),
   });
-
-  return handleResponse<EvidenceItem>(res);
 }
 
 export async function triggerLiveAnalysis(caseId: string): Promise<Analysis> {
-  const authHeaders = await getAuthHeader();
-  const res = await fetch(`${API_BASE}/cases/${caseId}/analyze`, {
+  return authenticatedFetch<Analysis>(`/cases/${caseId}/analyze`, {
     method: 'POST',
-    headers: {
-      ...authHeaders,
-    },
   });
-
-  return handleResponse<Analysis>(res);
 }
 
 export async function getEvidenceAccessUrl(evidenceId: string): Promise<{
   signedUrl: string;
   expiresInSeconds: number;
 }> {
-  const authHeaders = await getAuthHeader();
-  const res = await fetch(`${API_BASE}/evidence/${evidenceId}/access-url`, {
-    headers: {
-      ...authHeaders,
-    },
-  });
-
-  return handleResponse<{ signedUrl: string; expiresInSeconds: number }>(res);
+  return authenticatedFetch<{ signedUrl: string; expiresInSeconds: number }>(
+    `/evidence/${evidenceId}/access-url`,
+  );
 }

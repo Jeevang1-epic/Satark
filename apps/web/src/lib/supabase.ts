@@ -29,8 +29,8 @@ export function getSupabaseClient(): SupabaseClient | null {
 }
 
 /**
- * Ensures an active anonymous session exists, signing in anonymously if needed.
- * Returns the JWT access token or null if unconfigured/failed.
+ * Ensures an active anonymous session exists, refreshing if expired or signing in anonymously if needed.
+ * Returns the JWT access token or null with an error message if unconfigured/failed.
  */
 export async function getOrCreateAnonymousSession(): Promise<{
   session: Session | null;
@@ -45,23 +45,42 @@ export async function getOrCreateAnonymousSession(): Promise<{
       accessToken: null,
       userId: null,
       error:
-        'Supabase client is not configured. Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY.',
+        'Supabase client is not configured. Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY.',
     };
   }
 
   try {
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) {
-      return { session: null, accessToken: null, userId: null, error: sessionError.message };
+      console.warn('Supabase getSession returned error:', sessionError.message);
     }
 
-    if (sessionData.session?.access_token) {
-      return {
-        session: sessionData.session,
-        accessToken: sessionData.session.access_token,
-        userId: sessionData.session.user.id,
-        error: null,
-      };
+    const currentSession = sessionData?.session ?? null;
+
+    if (currentSession?.access_token) {
+      const expiresAt = currentSession.expires_at; // in seconds
+      const isExpired = expiresAt ? expiresAt * 1000 < Date.now() + 60000 : false;
+
+      if (!isExpired) {
+        return {
+          session: currentSession,
+          accessToken: currentSession.access_token,
+          userId: currentSession.user.id,
+          error: null,
+        };
+      }
+
+      // Session is expired or expiring soon, attempt refresh
+      const { data: refreshData, error: refreshError } = await client.auth.refreshSession();
+      if (!refreshError && refreshData.session?.access_token) {
+        return {
+          session: refreshData.session,
+          accessToken: refreshData.session.access_token,
+          userId: refreshData.session.user.id,
+          error: null,
+        };
+      }
+      console.warn('Supabase refreshSession failed, falling back to signInAnonymously:', refreshError?.message);
     }
 
     // Sign in anonymously
