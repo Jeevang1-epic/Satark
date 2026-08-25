@@ -3,9 +3,6 @@ import * as supabaseModule from '../supabase.js';
 import {
   createLiveCase,
   fetchLiveCase,
-  triggerLiveAnalysis,
-  getEvidenceAccessUrl,
-  authenticatedFetch,
   fetchHealth,
 } from '../api.js';
 
@@ -32,8 +29,8 @@ describe('Frontend Authenticated API Client', () => {
       error: null,
     });
 
-    let capturedHeaders: Headers | null = null;
-    let capturedUrl: string | null = null;
+    let capturedHeaders: Headers | undefined;
+    let capturedUrl: string | undefined;
     let capturedBody: any = null;
 
     globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
@@ -62,8 +59,8 @@ describe('Frontend Authenticated API Client', () => {
 
     expect(result.id).toBe('case-123');
     expect(capturedUrl).toBe('/api/v1/cases');
-    expect(capturedHeaders?.get('Authorization')).toBe('Bearer mock-jwt-token-12345');
-    expect(capturedHeaders?.get('Content-Type')).toBe('application/json');
+    expect(capturedHeaders!.get('Authorization')).toBe('Bearer mock-jwt-token-12345');
+    expect(capturedHeaders!.get('Content-Type')).toBe('application/json');
     expect(JSON.parse(capturedBody)).toEqual({ title: 'Test Incident' });
   });
 
@@ -146,7 +143,7 @@ describe('Frontend Authenticated API Client', () => {
   });
 
   it('unauthenticated health check does not attach Bearer token', async () => {
-    let capturedHeaders: Headers | null = null;
+    let capturedHeaders: Headers | undefined;
 
     globalThis.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
       capturedHeaders = new Headers(init?.headers);
@@ -161,6 +158,6 @@ describe('Frontend Authenticated API Client', () => {
 
     const health = await fetchHealth();
     expect(health.status).toBe('healthy');
-    expect(capturedHeaders?.get('Authorization')).toBeNull();
+    expect(capturedHeaders!.get('Authorization')).toBeNull();
   });
 });
