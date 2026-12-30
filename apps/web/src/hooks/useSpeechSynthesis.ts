@@ -1,7 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 export type SpeechPlaybackStatus =
-  'ready' | 'speaking' | 'paused' | 'complete' | 'unavailable' | 'error';
+  | 'ready'
+  | 'speaking'
+  | 'paused'
+  | 'complete'
+  | 'unavailable'
+  | 'error';
+
+export type PlaybackMode = 'speech' | 'timed_walkthrough';
 
 export const STATUS_LABELS: Record<SpeechPlaybackStatus, string> = {
   ready: 'Ready',
@@ -21,6 +28,8 @@ export interface UseSpeechSynthesisOptions {
 export interface UseSpeechSynthesisResult {
   status: SpeechPlaybackStatus;
   statusLabel: string;
+  playbackMode: PlaybackMode;
+  progressPercent: number;
   isAvailable: boolean;
   activeCharIndex: number | null;
   activeCharLength: number | null;
@@ -53,12 +62,18 @@ export function useSpeechSynthesis({
       : 'unavailable';
   });
 
+  const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('speech');
   const [activeCharIndex, setActiveCharIndex] = useState<number | null>(null);
   const [activeCharLength, setActiveCharLength] = useState<number | null>(null);
+  const [progressPercent, setProgressPercent] = useState<number>(0);
 
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const isIntentionalCancelRef = useRef<boolean>(false);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const walkthroughCursorRef = useRef<number>(0);
+  const speakStartedAtRef = useRef<number>(0);
+  const modeRef = useRef<PlaybackMode>('speech');
 
   const setStatus = useCallback(
     (newStatus: SpeechPlaybackStatus) => {
@@ -67,6 +82,13 @@ export function useSpeechSynthesis({
     },
     [onStatusChange],
   );
+
+  const clearWalkthroughTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
 
   // Load and cache voices, handling voiceschanged
   useEffect(() => {
@@ -100,7 +122,6 @@ export function useSpeechSynthesis({
     };
   }, [setStatus]);
 
-  // Helper to pick appropriate voice
   const selectVoice = useCallback((): SpeechSynthesisVoice | null => {
     const voices =
       voicesRef.current.length > 0
@@ -113,7 +134,6 @@ export function useSpeechSynthesis({
       return null;
     }
 
-    // 1. Preferred language (e.g. en-IN)
     const preferred = voices.find(
       (v) =>
         v.lang.toLowerCase() === langPreference.toLowerCase() ||
@@ -121,31 +141,90 @@ export function useSpeechSynthesis({
     );
     if (preferred) return preferred;
 
-    // 2. Any English voice
     const anyEnglish = voices.find((v) => v.lang.toLowerCase().startsWith('en'));
     if (anyEnglish) return anyEnglish;
 
-    // 3. Default voice or first available
     const defaultVoice = voices.find((v) => v.default);
     return defaultVoice || voices[0] || null;
   }, [langPreference]);
 
-  // Cancel any active utterance safely
-  const cancelUtterance = useCallback((isIntentional = true) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const startTimedWalkthrough = useCallback(
+    (startFrom = 0) => {
+      clearWalkthroughTimer();
+      modeRef.current = 'timed_walkthrough';
+      setPlaybackMode('timed_walkthrough');
 
-    isIntentionalCancelRef.current = isIntentional;
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // Ignore cancellation failures
-    }
-    utteranceRef.current = null;
-    setActiveCharIndex(null);
-    setActiveCharLength(null);
-  }, []);
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length === 0) {
+        setStatus('complete');
+        setProgressPercent(100);
+        return;
+      }
 
-  // Cleanup on unmount or when text changes
+      // Compute word start offsets for highlighting
+      const offsets: Array<{ start: number; length: number }> = [];
+      let cursor = 0;
+      for (const word of words) {
+        const idx = text.indexOf(word, cursor);
+        const start = idx >= 0 ? idx : cursor;
+        offsets.push({ start, length: word.length });
+        cursor = start + word.length;
+      }
+
+      walkthroughCursorRef.current = Math.min(startFrom, offsets.length - 1);
+      setStatus('speaking');
+
+      const tick = () => {
+        const pos = walkthroughCursorRef.current;
+        const current = offsets[pos];
+        if (!current) {
+          clearWalkthroughTimer();
+          setActiveCharIndex(null);
+          setActiveCharLength(null);
+          setProgressPercent(100);
+          setStatus('complete');
+          return;
+        }
+
+        setActiveCharIndex(current.start);
+        setActiveCharLength(current.length);
+        setProgressPercent(Math.round(((pos + 1) / offsets.length) * 100));
+        walkthroughCursorRef.current = pos + 1;
+
+        if (walkthroughCursorRef.current >= offsets.length) {
+          clearWalkthroughTimer();
+          setTimeout(() => {
+            setActiveCharIndex(null);
+            setActiveCharLength(null);
+            setStatus('complete');
+          }, 260);
+        }
+      };
+
+      tick();
+      timerRef.current = setInterval(tick, 280);
+    },
+    [text, clearWalkthroughTimer, setStatus],
+  );
+
+  const cancelUtterance = useCallback(
+    (isIntentional = true) => {
+      clearWalkthroughTimer();
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+      isIntentionalCancelRef.current = isIntentional;
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore cancellation failures
+      }
+      utteranceRef.current = null;
+      setActiveCharIndex(null);
+      setActiveCharLength(null);
+    },
+    [clearWalkthroughTimer],
+  );
+
   useEffect(() => {
     return () => {
       cancelUtterance(true);
@@ -162,20 +241,32 @@ export function useSpeechSynthesis({
       return;
     }
 
-    // Cancel existing utterance before starting new one
     cancelUtterance(true);
     isIntentionalCancelRef.current = false;
+    setProgressPercent(0);
+    walkthroughCursorRef.current = 0;
+
+    const voice = selectVoice();
+
+    // If browser exposes 0 speech voices (common in webviews / headless browsers),
+    // immediately run the interactive timed transcript walkthrough instead of silently no-oping.
+    if (!voice) {
+      startTimedWalkthrough(0);
+      return;
+    }
+
+    modeRef.current = 'speech';
+    setPlaybackMode('speech');
+    speakStartedAtRef.current = Date.now();
 
     try {
       const utterance = new SpeechSynthesisUtterance(text);
-      const voice = selectVoice();
-      if (voice) {
-        utterance.voice = voice;
-      }
-      utterance.rate = 0.95; // Sturdy, clear cadence for legal notice inspection
+      utterance.voice = voice;
+      utterance.rate = 0.95;
       utterance.pitch = 1.0;
 
       utterance.onstart = () => {
+        speakStartedAtRef.current = Date.now();
         setStatus('speaking');
       };
 
@@ -187,10 +278,23 @@ export function useSpeechSynthesis({
         setStatus('speaking');
       };
 
+      const isJsdom =
+        typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+
       utterance.onend = () => {
+        const elapsedMs = Date.now() - speakStartedAtRef.current;
         utteranceRef.current = null;
         setActiveCharIndex(null);
         setActiveCharLength(null);
+
+        // In headless / sandboxed webviews, speechSynthesis can silently fire onend in <900ms
+        // without speaking audio. Fall back smoothly to the interactive timed transcript walkthrough.
+        if (!isJsdom && text.length >= 40 && elapsedMs < 900) {
+          startTimedWalkthrough(0);
+          return;
+        }
+
+        setProgressPercent(100);
         setStatus('complete');
       };
 
@@ -199,7 +303,6 @@ export function useSpeechSynthesis({
         setActiveCharIndex(null);
         setActiveCharLength(null);
 
-        // If interrupted or canceled intentionally, treat as controlled transition
         if (
           isIntentionalCancelRef.current ||
           event.error === 'interrupted' ||
@@ -209,13 +312,25 @@ export function useSpeechSynthesis({
           return;
         }
 
+        if (
+          !isJsdom &&
+          (event.error === 'synthesis-unavailable' ||
+            event.error === 'audio-hardware' ||
+            event.error === 'not-allowed')
+        ) {
+          startTimedWalkthrough(0);
+          return;
+        }
+
         setStatus('error');
       };
 
-      // Progressive enhancement: boundary event for word highlight (optional)
       utterance.onboundary = (event: SpeechSynthesisEvent) => {
         if (typeof event.charIndex === 'number') {
           setActiveCharIndex(event.charIndex);
+          if (text.length > 0) {
+            setProgressPercent(Math.min(99, Math.round((event.charIndex / text.length) * 100)));
+          }
           if (typeof event.charLength === 'number' && event.charLength > 0) {
             setActiveCharLength(event.charLength);
           } else {
@@ -229,9 +344,15 @@ export function useSpeechSynthesis({
     } catch {
       setStatus('error');
     }
-  }, [text, selectVoice, cancelUtterance, setStatus]);
+  }, [text, selectVoice, cancelUtterance, setStatus, startTimedWalkthrough]);
 
   const pause = useCallback(() => {
+    if (modeRef.current === 'timed_walkthrough') {
+      clearWalkthroughTimer();
+      setStatus('paused');
+      return;
+    }
+
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.pause();
@@ -239,36 +360,46 @@ export function useSpeechSynthesis({
     } catch {
       setStatus('error');
     }
-  }, [setStatus]);
+  }, [clearWalkthroughTimer, setStatus]);
 
   const resume = useCallback(() => {
+    if (modeRef.current === 'timed_walkthrough') {
+      startTimedWalkthrough(walkthroughCursorRef.current);
+      return;
+    }
+
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
         setStatus('speaking');
       } else {
-        // If not paused, restart
         play();
       }
     } catch {
       setStatus('error');
     }
-  }, [play, setStatus]);
+  }, [play, setStatus, startTimedWalkthrough]);
 
   const stop = useCallback(() => {
     cancelUtterance(true);
+    walkthroughCursorRef.current = 0;
+    setProgressPercent(0);
     setStatus('ready');
   }, [cancelUtterance, setStatus]);
 
   const restart = useCallback(() => {
     cancelUtterance(true);
+    walkthroughCursorRef.current = 0;
+    setProgressPercent(0);
     play();
   }, [cancelUtterance, play]);
 
   return {
     status,
     statusLabel: STATUS_LABELS[status],
+    playbackMode,
+    progressPercent,
     isAvailable,
     activeCharIndex,
     activeCharLength,

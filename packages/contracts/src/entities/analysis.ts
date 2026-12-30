@@ -19,6 +19,13 @@ export const AnalysisSchema = z.object({
 
 export type Analysis = z.infer<typeof AnalysisSchema>;
 
+export const ArtifactExcerptSchema = z.object({
+  evidenceId: z.string(),
+  excerpt: z.string(),
+});
+
+export type ArtifactExcerpt = z.infer<typeof ArtifactExcerptSchema>;
+
 export const StructuredExtractedEvidenceSchema = z.object({
   claimedOrganizations: z.array(z.string()).default([]),
   claimedPersons: z.array(z.string()).default([]),
@@ -31,6 +38,7 @@ export const StructuredExtractedEvidenceSchema = z.object({
   statedAuthority: z.string().nullable().optional(),
   summary: z.string(),
   unknowns: z.array(z.string()).default([]),
+  artifactExcerpts: z.array(ArtifactExcerptSchema).optional().default([]),
 });
 
 export type StructuredExtractedEvidence = z.infer<typeof StructuredExtractedEvidenceSchema>;

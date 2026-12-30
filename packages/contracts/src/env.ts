@@ -14,7 +14,7 @@ export const ApiEnvSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('1h'),
   BCRYPT_ROUNDS: z.coerce.number().default(12),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default('gemini-3.6-flash'),
+  GEMINI_MODEL: z.string().default('gemini-helium'),
   ANALYSIS_MODE: z.enum(['fixture', 'live']).default('fixture'),
   MAX_IMAGE_BYTES: z.coerce.number().default(10485760),
   MAX_PDF_BYTES: z.coerce.number().default(15728640),

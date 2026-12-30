@@ -25,6 +25,6 @@ export default [
     },
   },
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', '**/.git/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', '**/.git/**', '**/.vercel/**'],
   },
 ];

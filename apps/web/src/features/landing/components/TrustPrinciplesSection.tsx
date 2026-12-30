@@ -1,130 +1,123 @@
 import React from 'react';
-import { ShieldCheck, FileCheck, UserCheck, LockKeyhole, Play } from 'lucide-react';
-import { PaperSurface } from '../../../components/ui/PaperSurface';
-import { Button } from '../../../components/ui/Button';
-import { InkUnderline } from '../../../components/doodles/InkUnderline';
+import { ShieldCheck, FileCheck, UserCheck, LockKeyhole, Play, UploadCloud } from 'lucide-react';
+import { Button } from '../../../components/ui/Button.js';
+import { InkUnderline } from '../../../components/doodles/InkUnderline.js';
 
 export const TrustPrinciplesSection: React.FC = () => {
   const principles = [
     {
       title: 'Evidence First',
-      icon: <FileCheck className="w-6 h-6 text-[var(--satark-trust-blue)]" />,
+      icon: <FileCheck className="w-5 h-5 text-[var(--satark-trust-blue)]" />,
       description:
-        'We never output an assertion without a direct, verifiable link to a timestamp, extracted text line, or decoded payment artifact.',
+        'Every assertion links directly to a verifiable source anchor — an exact message line, audio excerpt, document seal, or deterministically parsed UPI URI.',
       guarantee: 'Grounded Source Traceability',
     },
     {
       title: 'Explainable Findings',
-      icon: <ShieldCheck className="w-6 h-6 text-[var(--satark-verified-green)]" />,
+      icon: <ShieldCheck className="w-5 h-5 text-[var(--satark-verified-green)]" />,
       description:
-        'Instead of opaque "87% fraud risk" numbers, we show the factual gap: "The caller claims to be CBI, but the payment is directed to an ICICI personal account."',
+        'Instead of opaque fraud percentages, Satark shows the exact factual gap: claimed agency versus registered UPI beneficiary name and handle.',
       guarantee: 'Transparent Reasoning',
     },
     {
       title: 'Human in Total Control',
-      icon: <UserCheck className="w-6 h-6 text-[var(--satark-caution-amber)]" />,
+      icon: <UserCheck className="w-5 h-5 text-[var(--satark-caution-amber)]" />,
       description:
-        'Satark empowers your decision-making. We never lock your device, take automated banking actions, or make irreversible claims.',
+        'Satark advises without overreaching. We never lock devices, initiate bank actions, or auto-file legal complaints on your behalf.',
       guarantee: 'Advisory Intelligence',
     },
     {
       title: 'Privacy by Design',
-      icon: <LockKeyhole className="w-6 h-6 text-[var(--satark-signal-orange)]" />,
+      icon: <LockKeyhole className="w-5 h-5 text-[var(--satark-signal-orange)]" />,
       description:
-        'Server logs strictly redact phone numbers, account numbers, names, and raw files. Your case evidence is stored securely and never sold or used for training.',
+        'Zero-retention ephemeral analysis processes evidence strictly in memory, while server logs redact phone numbers, UPI IDs, account details, and raw buffers.',
       guarantee: 'Zero-Telemetry Logging',
     },
   ];
 
   return (
-    <section
-      id="trust"
-      className="py-20 bg-[var(--satark-canvas-subtle)] border-t border-[var(--satark-border)]"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="trust" className="py-16 sm:py-20 bg-[var(--satark-paper-elevated)]">
+      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Section Header */}
-        <div className="max-w-3xl mx-auto text-center space-y-4 mb-16">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--satark-paper-pure)] border border-[var(--satark-border)] text-xs font-mono font-medium text-[var(--satark-verified-green)]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>AI Security, Privacy &amp; Trust Core</span>
-          </div>
-          <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[var(--satark-ink)]">
-            Built on Uncompromising{' '}
-            <span className="relative inline-block">
-              Trust Principles
+        <div className="max-w-2xl space-y-3">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--satark-verified-green)] font-semibold">
+            AI Security, Privacy &amp; Trust Architecture
+          </p>
+          <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[var(--satark-ink)] leading-[1.15]">
+            Built on uncompromising{' '}
+            <span className="relative inline-block pb-1">
+              trust principles
               <InkUnderline
                 color="var(--satark-verified-green)"
                 variant="straight"
-                className="absolute -bottom-1 left-0"
+                className="absolute bottom-0 left-0 w-full"
               />
             </span>
           </h2>
-          <p className="text-base text-[var(--satark-ink-secondary)] leading-relaxed">
-            In high-stakes security situations, trust cannot be assumed — it must be mathematically
-            and architecturally guaranteed.
+          <p className="text-sm sm:text-base text-[var(--satark-ink-secondary)] leading-relaxed">
+            When someone is threatened with arrest or account seizure, trust has to be architectural
+            and inspectable — never assumed.
           </p>
         </div>
 
-        {/* 4 Trust Principles Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+        {/* 2x2 Architectural Hairline Ledger */}
+        <div className="rounded-xl border border-[var(--satark-border)] bg-[var(--satark-border)] grid grid-cols-1 md:grid-cols-2 gap-px overflow-hidden">
           {principles.map((principle) => (
-            <PaperSurface
+            <div
               key={principle.title}
-              variant="sheet"
-              padding="lg"
-              className="space-y-4 hover:shadow-md transition-shadow"
+              className="bg-[var(--satark-paper-pure)] p-6 sm:p-8 space-y-3"
             >
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-lg bg-[var(--satark-paper-muted)]">
-                  {principle.icon}
-                </div>
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[var(--satark-paper-muted)] border border-[var(--satark-border-subtle)] flex items-center justify-center shrink-0">
+                    {principle.icon}
+                  </div>
                   <h3 className="font-editorial text-xl font-bold text-[var(--satark-ink)]">
                     {principle.title}
                   </h3>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--satark-ink-muted)]">
-                    {principle.guarantee}
-                  </span>
                 </div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--satark-ink-muted)]">
+                  {principle.guarantee}
+                </span>
               </div>
               <p className="text-xs sm:text-sm text-[var(--satark-ink-secondary)] leading-relaxed">
                 {principle.description}
               </p>
-            </PaperSurface>
+            </div>
           ))}
         </div>
 
-        {/* Final CTA Banner */}
-        <div className="mt-16 max-w-4xl mx-auto">
-          <PaperSurface
-            variant="elevated"
-            padding="xl"
-            className="border-2 border-[var(--satark-ink)] text-center space-y-6 bg-[var(--satark-paper-pure)]"
-          >
-            <div className="space-y-2 max-w-2xl mx-auto">
-              <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-[var(--satark-ink)]">
-                Experience the Seeded Evidence OS Demo
-              </h3>
-              <p className="text-xs sm:text-sm text-[var(--satark-ink-secondary)]">
-                Walk through an authentic simulated Digital Arrest case with 4 multimodal artifacts.
-                Inspect the cross-modal contradiction engine with zero risk.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              <Button
-                to="/demo"
-                variant="primary"
-                size="lg"
-                icon={<Play className="w-4 h-4 fill-current text-[var(--satark-signal-orange)]" />}
-                iconPosition="left"
-              >
-                Launch Seeded Demo Case
-              </Button>
-              <Button to="/privacy" variant="secondary" size="lg">
-                Read Privacy Architecture
-              </Button>
-            </div>
-          </PaperSurface>
+        {/* Calm Closing CTA Bar */}
+        <div className="rounded-2xl border border-[var(--satark-border-strong)] bg-[var(--satark-canvas)] p-6 sm:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-1.5 max-w-2xl">
+            <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-[var(--satark-ink)]">
+              Inspect the Evidence Desk yourself
+            </h3>
+            <p className="text-xs sm:text-sm text-[var(--satark-ink-secondary)] leading-relaxed">
+              Walk through the seeded 4-artifact Digital Arrest case or upload suspicious messages,
+              screenshots, audio, and payment QRs for zero-retention cross-examination.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Button
+              to="/demo"
+              variant="primary"
+              size="lg"
+              icon={<Play className="w-4 h-4 fill-current text-[var(--satark-signal-orange)]" />}
+              iconPosition="left"
+            >
+              Launch Seeded Demo Case
+            </Button>
+            <Button
+              to="/check"
+              variant="secondary"
+              size="lg"
+              icon={<UploadCloud className="w-4 h-4 text-[var(--satark-signal-orange)]" />}
+              iconPosition="left"
+            >
+              New Live Check
+            </Button>
+          </div>
         </div>
       </div>
     </section>

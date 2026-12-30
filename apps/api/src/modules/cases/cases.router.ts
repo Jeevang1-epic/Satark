@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
+import multer from 'multer';
 import {
   createSuccessEnvelope,
   createErrorEnvelope,
@@ -15,10 +16,24 @@ import {
 } from '@satark/contracts';
 import { requireAuth } from '../../middleware/auth.js';
 import { getSupabaseAdminClient } from '../../config/supabase.js';
-import { runGeminiExtraction } from '../../lib/gemini.js';
+import { isGeminiConfigured, runGeminiExtraction } from '../../lib/gemini.js';
+import { runDeterministicFallbackExtraction } from '../../lib/deterministicExtractor.js';
 import { evaluateDeterministicContradictions } from '../../lib/contradictionEngine.js';
+import {
+  validateFileSignature,
+  calculateSha256,
+  sanitizeFilename,
+} from '../../lib/magicBytes.js';
 
 export const casesRouter = Router();
+
+const ephemeralUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    files: MAX_FILES_PER_CASE,
+    fileSize: MAX_FILE_BYTES,
+  },
+});
 
 /**
  * Maps MIME type to EvidenceModality.
@@ -30,6 +45,229 @@ function getModalityFromMime(mimeType: string, isQr: boolean): EvidenceModality 
   if (mimeType.startsWith('audio/')) return 'audio';
   return 'text';
 }
+
+// -----------------------------------------------------------------------------
+// POST /api/v1/cases/analyze-ephemeral - Zero-retention live multimodal analysis
+// No Supabase dependency; files stay strictly in request RAM and are never stored.
+// -----------------------------------------------------------------------------
+casesRouter.post(
+  '/analyze-ephemeral',
+  (req: Request, res: Response, next) => {
+    ephemeralUpload.array('files', MAX_FILES_PER_CASE)(req, res, (err: unknown) => {
+      if (err) {
+        const message =
+          err instanceof multer.MulterError
+            ? err.code === 'LIMIT_FILE_SIZE'
+              ? 'File size exceeds maximum allowed of 10MB.'
+              : err.code === 'LIMIT_FILE_COUNT'
+                ? `Maximum of ${MAX_FILES_PER_CASE} evidence files allowed per case.`
+                : err.message
+            : err instanceof Error
+              ? err.message
+              : 'File upload parsing failed.';
+        res.status(400).json(createErrorEnvelope('VALIDATION_ERROR', message));
+        return;
+      }
+      next();
+    });
+  },
+  async (req: Request, res: Response): Promise<void> => {
+    const rawTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const title = rawTitle.length >= 3 ? rawTitle.slice(0, 120) : 'Zero-Retention Evidence Check';
+
+    const uploadedFiles = (req.files as Express.Multer.File[] | undefined) || [];
+    if (uploadedFiles.length === 0) {
+      res
+        .status(400)
+        .json(
+          createErrorEnvelope(
+            'VALIDATION_ERROR',
+            'Upload at least one evidence artifact to run analysis.',
+          ),
+        );
+      return;
+    }
+
+    if (uploadedFiles.length > MAX_FILES_PER_CASE) {
+      res
+        .status(400)
+        .json(
+          createErrorEnvelope(
+            'LIMIT_EXCEEDED',
+            `Maximum of ${MAX_FILES_PER_CASE} evidence items allowed per case.`,
+          ),
+        );
+      return;
+    }
+
+    const totalBytes = uploadedFiles.reduce((sum, f) => sum + f.size, 0);
+    if (totalBytes > MAX_CASE_TOTAL_BYTES) {
+      res
+        .status(400)
+        .json(
+          createErrorEnvelope(
+            'LIMIT_EXCEEDED',
+            'Total case size limit exceeded (maximum 25MB total per case).',
+          ),
+        );
+      return;
+    }
+
+    // Parse optional clientQrPayloads JSON array aligned with file order
+    let clientQrPayloads: Array<string | null> = [];
+    if (typeof req.body?.qrPayloads === 'string' && req.body.qrPayloads.trim().length > 0) {
+      try {
+        const parsed = JSON.parse(req.body.qrPayloads);
+        if (Array.isArray(parsed)) {
+          clientQrPayloads = parsed.map((v) => (typeof v === 'string' && v.trim() ? v.trim() : null));
+        }
+      } catch {
+        // Ignore malformed optional metadata rather than crashing valid files
+      }
+    }
+
+    const caseId = crypto.randomUUID();
+    const ownerId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const evidenceItems: EvidenceItem[] = [];
+    const evidencePayloads = [];
+
+    for (let i = 0; i < uploadedFiles.length; i++) {
+      const file = uploadedFiles[i]!;
+      const declaredMime = file.mimetype || 'application/octet-stream';
+
+      if (!AllowedMimeTypes.includes(declaredMime as AllowedMimeType)) {
+        res
+          .status(400)
+          .json(
+            createErrorEnvelope(
+              'UNSUPPORTED_MEDIA_TYPE',
+              `Unsupported file type (${declaredMime}) for "${file.originalname}".`,
+            ),
+          );
+        return;
+      }
+
+      const sigCheck = validateFileSignature(file.buffer, declaredMime);
+      if (!sigCheck.valid || !sigCheck.detectedMimeType) {
+        res
+          .status(400)
+          .json(
+            createErrorEnvelope(
+              'VALIDATION_ERROR',
+              `File "${file.originalname}" failed signature check: ${sigCheck.error || 'invalid format'}`,
+            ),
+          );
+        return;
+      }
+
+      const qrPayload = clientQrPayloads[i] ?? null;
+      const isQr = Boolean(qrPayload && qrPayload.length > 0);
+      const modality = getModalityFromMime(sigCheck.detectedMimeType, isQr);
+      const evidenceId = crypto.randomUUID();
+      const sha256 = calculateSha256(file.buffer);
+      const safeName = sanitizeFilename(file.originalname || `artifact_${i + 1}`);
+
+      evidenceItems.push({
+        id: evidenceId,
+        caseId,
+        ownerId,
+        kind: modality,
+        modality,
+        originalName: safeName,
+        mimeType: sigCheck.detectedMimeType,
+        byteSize: file.size,
+        sizeBytes: file.size,
+        sha256,
+        storagePath: null,
+        clientQrPayload: qrPayload,
+        status: 'analyzed',
+        createdAt: now,
+      });
+
+      evidencePayloads.push({
+        id: evidenceId,
+        modality,
+        mimeType: sigCheck.detectedMimeType,
+        buffer: file.buffer,
+        originalName: safeName,
+        clientQrPayload: qrPayload,
+      });
+    }
+
+    let executionMode: 'ephemeral_gemini' | 'ephemeral_deterministic' = 'ephemeral_gemini';
+    let extractionResult;
+
+    if (isGeminiConfigured()) {
+      try {
+        extractionResult = await runGeminiExtraction(evidencePayloads, caseId);
+      } catch (geminiErr) {
+        const errMsg = geminiErr instanceof Error ? geminiErr.message : 'Gemini call failed';
+        executionMode = 'ephemeral_deterministic';
+        extractionResult = runDeterministicFallbackExtraction(
+          evidencePayloads,
+          caseId,
+          `Multimodal AI extraction unavailable (${errMsg.slice(0, 120)}); verified with deterministic text & UPI rules.`,
+        );
+      }
+    } else {
+      executionMode = 'ephemeral_deterministic';
+      extractionResult = runDeterministicFallbackExtraction(
+        evidencePayloads,
+        caseId,
+        'GEMINI_API_KEY not configured on server; ran deterministic text & UPI protocol extraction only.',
+      );
+    }
+
+    const contradictions = evaluateDeterministicContradictions(
+      extractionResult.extracted,
+      evidenceItems,
+    );
+
+    // Build per-evidence excerpt lookup for UI viewers (text files always keep verbatim UTF-8)
+    const excerptMap: Record<string, string> = {};
+    for (const ex of extractionResult.extracted.artifactExcerpts || []) {
+      if (ex.evidenceId && ex.excerpt) {
+        excerptMap[ex.evidenceId] = ex.excerpt;
+      }
+    }
+    for (const payload of evidencePayloads) {
+      if (payload.modality === 'text') {
+        excerptMap[payload.id] = payload.buffer.toString('utf8').slice(0, 4000);
+      }
+    }
+
+    res.status(200).json(
+      createSuccessEnvelope({
+        executionMode,
+        case: {
+          id: caseId,
+          ownerId,
+          title,
+          mode: 'live' as const,
+          status: 'completed' as const,
+          createdAt: now,
+          updatedAt: now,
+        },
+        evidenceItems,
+        analysis: {
+          id: crypto.randomUUID(),
+          caseId,
+          ownerId,
+          status: 'completed' as const,
+          model: extractionResult.modelName,
+          findings: extractionResult.rawFindings,
+          contradictions,
+          unknowns: extractionResult.extracted.unknowns,
+          createdAt: now,
+        },
+        extracted: extractionResult.extracted,
+        artifactExcerpts: excerptMap,
+      }),
+    );
+  },
+);
 
 // -----------------------------------------------------------------------------
 // POST /api/v1/cases - Create a new live case
@@ -172,6 +410,7 @@ casesRouter.get('/:caseId', requireAuth, async (req: Request, res: Response): Pr
       id: e.id,
       caseId: e.case_id,
       ownerId: e.owner_id,
+      kind: e.modality,
       modality: e.modality,
       originalName: e.original_name,
       mimeType: e.mime_type,
@@ -210,7 +449,7 @@ casesRouter.get('/:caseId', requireAuth, async (req: Request, res: Response): Pr
 });
 
 // -----------------------------------------------------------------------------
-// POST /api/v1/cases/:caseId/evidence - Upload evidence file to private Storage
+// POST /api/v1/cases/:caseId/evidence - Register evidence item metadata
 // -----------------------------------------------------------------------------
 casesRouter.post(
   '/:caseId/evidence',
@@ -405,6 +644,7 @@ casesRouter.post(
           id: evidenceRecord.id,
           caseId: evidenceRecord.case_id,
           ownerId: evidenceRecord.owner_id,
+          kind: evidenceRecord.modality,
           modality: evidenceRecord.modality,
           originalName: evidenceRecord.original_name,
           mimeType: evidenceRecord.mime_type,
@@ -504,11 +744,10 @@ casesRouter.post(
       // 5. Run Gemini Multimodal Extraction
       let geminiResult;
       try {
-        geminiResult = await runGeminiExtraction(evidencePayloads);
+        geminiResult = await runGeminiExtraction(evidencePayloads, caseId);
       } catch (geminiErr) {
         const errMsg = geminiErr instanceof Error ? geminiErr.message : 'Gemini analysis failed';
 
-        // Persist failed analysis record
         const failedAnalysisId = crypto.randomUUID();
         const now = new Date().toISOString();
 
@@ -607,70 +846,9 @@ casesRouter.post(
           .from('cases')
           .update({ status: 'failed', updated_at: new Date().toISOString() })
           .eq('id', caseId);
-      } catch (_) {}
-      res.status(500).json(createErrorEnvelope('INTERNAL_ERROR', message));
-    }
-  },
-);
-
-// -----------------------------------------------------------------------------
-// GET /api/v1/evidence/:evidenceId/access-url - Generate signed access URL for private evidence
-// -----------------------------------------------------------------------------
-casesRouter.get(
-  '/evidence/:evidenceId/access-url',
-  requireAuth,
-  async (req: Request, res: Response): Promise<void> => {
-    const { evidenceId } = req.params;
-    const userId = req.user!.id;
-
-    try {
-      const supabase = getSupabaseAdminClient();
-
-      const { data: evidenceRecord, error: evidenceError } = await supabase
-        .from('evidence_items')
-        .select('*')
-        .eq('id', evidenceId)
-        .eq('owner_id', userId)
-        .single();
-
-      if (evidenceError || !evidenceRecord || !evidenceRecord.storage_path) {
-        res
-          .status(404)
-          .json(
-            createErrorEnvelope(
-              'NOT_FOUND',
-              `Evidence item ${evidenceId} not found or permission denied.`,
-            ),
-          );
-        return;
+      } catch {
+        // ignore status rollback error
       }
-
-      const expiresInSeconds = 900; // 15 minutes
-      const { data: signedData, error: signError } = await supabase.storage
-        .from('case-evidence')
-        .createSignedUrl(evidenceRecord.storage_path, expiresInSeconds);
-
-      if (signError || !signedData?.signedUrl) {
-        res
-          .status(500)
-          .json(
-            createErrorEnvelope(
-              'STORAGE_ERROR',
-              signError?.message || 'Failed to generate signed URL.',
-            ),
-          );
-        return;
-      }
-
-      res.status(200).json(
-        createSuccessEnvelope({
-          evidenceId,
-          signedUrl: signedData.signedUrl,
-          expiresInSeconds,
-        }),
-      );
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Signed URL generation failed';
       res.status(500).json(createErrorEnvelope('INTERNAL_ERROR', message));
     }
   },

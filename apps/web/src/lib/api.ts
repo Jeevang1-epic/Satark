@@ -5,10 +5,20 @@ import type {
   Case,
   EvidenceItem,
   Analysis,
+  StructuredExtractedEvidence,
 } from '@satark/contracts';
 import { getOrCreateAnonymousSession, getSupabaseClient } from './supabase.js';
 
 const API_BASE = '/api/v1';
+
+export interface EphemeralAnalysisResponse {
+  executionMode: 'ephemeral_gemini' | 'ephemeral_deterministic';
+  case: Case;
+  evidenceItems: EvidenceItem[];
+  analysis: Analysis;
+  extracted: StructuredExtractedEvidence;
+  artifactExcerpts: Record<string, string>;
+}
 
 /**
  * Retrieves a guaranteed valid Supabase session token or throws a truthful error.
@@ -35,7 +45,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
   try {
     text = await res.text();
     json = JSON.parse(text);
-  } catch (_err) {
+  } catch {
     if (!res.ok) {
       throw new Error(`Server returned HTTP ${res.status}: ${text.slice(0, 150)}`);
     }
@@ -62,12 +72,13 @@ export async function authenticatedFetch<T>(
 ): Promise<T> {
   const { accessToken } = await getRequiredAuthSession();
 
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
+  const url = endpoint.startsWith('http')
+    ? endpoint
+    : `${API_BASE}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
 
   const headers = new Headers(options.headers || {});
   headers.set('Authorization', `Bearer ${accessToken}`);
 
-  // Default to JSON if body is a string and Content-Type is not explicitly set
   if (options.body && typeof options.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -77,7 +88,6 @@ export async function authenticatedFetch<T>(
     headers,
   });
 
-  // If unauthorized (e.g. token expired mid-session), attempt one token refresh and retry
   if (res.status === 401) {
     const client = getSupabaseClient();
     if (client) {
@@ -103,6 +113,31 @@ export async function authenticatedFetch<T>(
 export async function fetchHealth(): Promise<HealthData> {
   const res = await fetch(`${API_BASE}/health`);
   return handleResponse<HealthData>(res);
+}
+
+/**
+ * Zero-Retention Ephemeral Multimodal Analysis.
+ * Sends artifacts directly to the stateless API route (never persisted in cloud DB/storage).
+ */
+export async function analyzeEphemeralCase(
+  title: string,
+  files: File[],
+  qrPayloads: Array<string | null>,
+): Promise<EphemeralAnalysisResponse> {
+  const formData = new FormData();
+  formData.append('title', title);
+  formData.append('qrPayloads', JSON.stringify(qrPayloads));
+
+  for (const file of files) {
+    formData.append('files', file, file.name);
+  }
+
+  const res = await fetch(`${API_BASE}/cases/analyze-ephemeral`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  return handleResponse<EphemeralAnalysisResponse>(res);
 }
 
 export async function createLiveCase(title: string): Promise<Case> {
@@ -136,7 +171,6 @@ export async function uploadEvidenceFile(
 
   const { userId } = await getRequiredAuthSession();
 
-  // Compute SHA-256 client-side
   const buffer = await file.arrayBuffer();
   const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
   const hashArray = Array.from(new Uint8Array(hashBuffer));

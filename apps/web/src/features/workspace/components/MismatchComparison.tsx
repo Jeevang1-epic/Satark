@@ -11,23 +11,28 @@ import {
   Layers,
   CheckCircle2,
   AlertTriangle,
+  X,
 } from 'lucide-react';
-import { PaperSurface } from '../../../components/ui/PaperSurface';
-import { Badge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
-import { useContradictionReveal, RevealStage } from '../hooks/useContradictionReveal';
-import { EvidenceFieldAnchor } from '@satark/contracts';
+import { PaperSurface } from '../../../components/ui/PaperSurface.js';
+import { Badge } from '../../../components/ui/Badge.js';
+import { Button } from '../../../components/ui/Button.js';
+import { useContradictionReveal, RevealStage } from '../hooks/useContradictionReveal.js';
+import type { EvidenceFieldAnchor, Contradiction } from '@satark/contracts';
+import type { RichEvidenceItem } from '../../demo/fixtures/digitalArrestCase.js';
 
 interface MismatchComparisonProps {
   onNavigateToSource?:
-    ((evidenceId: string, fieldAnchor?: EvidenceFieldAnchor | undefined) => void) | undefined;
-  contradiction?: import('@satark/contracts').Contradiction | undefined;
+    | ((evidenceId: string, fieldAnchor?: EvidenceFieldAnchor | undefined) => void)
+    | undefined;
+  contradiction?: Contradiction | undefined;
+  evidenceItems?: RichEvidenceItem[] | undefined;
   evidenceIds?:
     | {
         whatsappId: string;
         audioId: string;
         noticeId: string;
         qrId: string;
+        imageId?: string | undefined;
       }
     | undefined;
 }
@@ -35,6 +40,7 @@ interface MismatchComparisonProps {
 export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
   onNavigateToSource,
   contradiction,
+  evidenceItems = [],
   evidenceIds = {
     whatsappId: 'e0000000-0000-4000-8000-000000000001',
     audioId: 'e0000000-0000-4000-8000-000000000002',
@@ -43,8 +49,23 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
   },
 }) => {
   const leftText = contradiction?.leftRef?.accessibleLabel || 'Claimed Authority';
-  const rightText = contradiction?.rightRef?.accessibleLabel || 'Unknown Beneficiary';
-  const explanation = contradiction?.explanation || 'Contradiction detected between evidence items.';
+  const rightText = contradiction?.rightRef?.accessibleLabel || 'Extracted Beneficiary';
+  const explanation =
+    contradiction?.explanation || 'Contradiction detected between evidence items.';
+
+  // Resolve real left & right evidence artifacts dynamically (never leak hardcoded demo copy onto live cases)
+  const leftEvidence = evidenceItems.find((e) => e.id === contradiction?.leftRef?.evidenceId);
+  const rightEvidence = evidenceItems.find((e) => e.id === contradiction?.rightRef?.evidenceId);
+
+  const leftSourceId = contradiction?.leftRef?.evidenceId || evidenceIds.whatsappId;
+  const rightSourceId = contradiction?.rightRef?.evidenceId || evidenceIds.qrId;
+
+  const claimedAgencyDetail =
+    leftEvidence?.details.claimedAgency || leftText;
+  const claimedAmountDetail =
+    leftEvidence?.details.amount || rightEvidence?.details.amount;
+  const beneficiaryVpa = rightEvidence?.details.vpa;
+  const beneficiaryName = rightEvidence?.details.payeeName;
 
   const {
     isRevealed,
@@ -64,24 +85,22 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
   return (
     <div className="space-y-4" id="mismatch-comparison-root">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-2 border-b border-[var(--satark-border)]">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--satark-border)]">
         <div className="space-y-1 max-w-xl">
           <div className="flex items-center gap-2">
             <h3 className="font-editorial text-lg sm:text-xl font-bold text-[var(--satark-ink)]">
               High-risk impersonation and payment-coercion pattern
             </h3>
-            <Sparkles className="w-5 h-5 text-[var(--satark-signal-orange)] shrink-0" />
+            <Sparkles className="w-4 h-4 text-[var(--satark-signal-orange)] shrink-0" />
           </div>
           <p className="text-xs text-[var(--satark-ink-secondary)]">
             Protective Evidence Rule: cross-verifying claimed authority against deterministic
-            payment route.
+            payment routing.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="danger" size="sm">
-            CRITICAL CONTRADICTION
-          </Badge>
-        </div>
+        <Badge variant="danger" size="sm">
+          CRITICAL CONTRADICTION
+        </Badge>
       </div>
 
       {/* State 1: Unrevealed Initial Prompt */}
@@ -89,27 +108,27 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
         <PaperSurface
           variant="sheet"
           padding="lg"
-          className="bg-white border-2 border-[var(--satark-signal-orange-border)] p-6 space-y-4"
+          className="bg-white border-l-4 border-l-[var(--satark-signal-orange)] border-[var(--satark-signal-orange-border)] space-y-4"
         >
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--satark-signal-orange-light)] border border-[var(--satark-signal-orange-border)] flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-6 h-6 text-[var(--satark-signal-orange)]" />
+            <div className="w-11 h-11 rounded-xl bg-[var(--satark-signal-orange-light)] border border-[var(--satark-signal-orange-border)] flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-5 h-5 text-[var(--satark-signal-orange)]" />
             </div>
-            <div className="space-y-1.5 flex-1">
+            <div className="space-y-2 flex-1 min-w-0">
               <h4 className="font-bold text-base text-[var(--satark-ink)]">
                 Core Identity &amp; Routing Contradiction Detected
               </h4>
               <p className="text-xs sm:text-sm text-[var(--satark-ink-secondary)] leading-relaxed">
-                Satark detected a high-risk mismatch between the claimed government law enforcement
-                authority and the personal recipient extracted from the payment QR code.
+                Satark detected a critical divergence between the claimed official authority and the
+                payment recipient extracted from your artifacts.
               </p>
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-2 flex flex-wrap items-center gap-2.5">
                 <Button
                   variant="primary"
                   size="md"
                   onClick={startReveal}
                   aria-label="Reveal identity contradiction step by step"
-                  icon={<Sparkles className="w-4 h-4 text-white" />}
+                  icon={<Sparkles className="w-4 h-4 text-[var(--satark-signal-orange)]" />}
                 >
                   Reveal identity contradiction
                 </Button>
@@ -133,7 +152,7 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
         <div className="space-y-4">
           {/* Stage Progress Tabs */}
           <div
-            className="grid grid-cols-3 gap-2"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-2"
             role="tablist"
             aria-label="Contradiction reveal stages"
           >
@@ -144,15 +163,16 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
               return (
                 <button
                   key={s}
+                  type="button"
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => goToStage(currentStageNum)}
-                  className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                  className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
                     isActive
                       ? 'bg-white border-2 border-[var(--satark-signal-orange)] shadow-xs'
                       : isPassed
                         ? 'bg-[var(--satark-paper-muted)] border-[var(--satark-border)] text-[var(--satark-ink-muted)]'
-                        : 'bg-white/60 border-[var(--satark-border-subtle)] text-[var(--satark-ink-muted)]'
+                        : 'bg-white/70 border-[var(--satark-border-subtle)] text-[var(--satark-ink-muted)]'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px] font-mono uppercase">
@@ -162,11 +182,13 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                     )}
                   </div>
                   <div
-                    className={`font-semibold text-xs mt-0.5 truncate ${isActive ? 'text-[var(--satark-ink)]' : 'text-[var(--satark-ink-secondary)]'}`}
+                    className={`font-semibold text-xs mt-1 ${
+                      isActive ? 'text-[var(--satark-ink)]' : 'text-[var(--satark-ink-secondary)]'
+                    }`}
                   >
                     {s === 1 && '1. Claimed Authority'}
                     {s === 2 && '2. Decoded Beneficiary'}
-                    {s === 3 && '3. Identity mismatch'}
+                    {s === 3 && '3. Identity Mismatch'}
                   </div>
                 </button>
               );
@@ -175,74 +197,89 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
 
           {/* Stage 1 Content: Claimed Authority */}
           {stage === 1 && (
-            <PaperSurface
-              variant="sheet"
-              padding="lg"
-              className="bg-white border-2 border-[var(--satark-border-strong)] space-y-4 animate-in fade-in duration-200"
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--satark-border-subtle)]">
-                <div className="flex items-center gap-2">
-                  <Building className="w-5 h-5 text-[var(--satark-trust-blue)]" />
+            <PaperSurface variant="sheet" padding="lg" className="bg-white space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--satark-border-subtle)]">
+                <div className="flex items-center gap-2.5">
+                  <Building className="w-5 h-5 text-[var(--satark-trust-blue)] shrink-0" />
                   <div>
                     <h4 className="font-bold text-base text-[var(--satark-ink)]">
                       Stage 1: Claimed Authority
                     </h4>
                     <p className="text-xs text-[var(--satark-ink-secondary)]">
-                      Government agency identity claimed in incoming communications
+                      Official identity claimed across incoming evidence
                     </p>
                   </div>
                 </div>
-                <Badge variant="default" size="sm">
-                  WhatsApp &amp; PDF Notice
+                <Badge variant="trust" size="sm">
+                  {leftEvidence?.sourceLabel || 'Authority Source'}
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-3.5 rounded-xl bg-[var(--satark-paper-muted)] border border-[var(--satark-border-subtle)] space-y-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-[var(--satark-paper-muted)]/75 border border-[var(--satark-border-subtle)] space-y-1">
                   <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
                     Claimed Entity
                   </span>
-                  <p className="font-bold text-sm text-[var(--satark-ink)]">
+                  <p className="font-bold text-sm text-[var(--satark-ink)] break-words">
                     {leftText}
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[var(--satark-paper-muted)] border border-[var(--satark-border-subtle)] space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-[var(--satark-paper-muted)]/75 border border-[var(--satark-border-subtle)] space-y-1">
                   <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
-                    Purported Officer &amp; Mandate
+                    Stated Organization / Basis
                   </span>
-                  <p className="text-xs text-[var(--satark-ink-secondary)]">
-                    Claimed in Evidence
+                  <p className="text-xs font-medium text-[var(--satark-ink-secondary)] break-words">
+                    {leftEvidence?.details.claimedAgency || 'Claimed in submitted evidence'}
                   </p>
                 </div>
               </div>
 
-              {/* Source Anchor Links */}
+              {/* Source Anchor Links (only render links for valid existing evidence IDs) */}
               <div className="pt-2 flex flex-wrap items-center gap-2 text-xs">
                 <span className="font-mono text-[11px] text-[var(--satark-ink-muted)] mr-1">
                   Inspect Source Anchors:
                 </span>
-                <button
-                  onClick={() => onNavigateToSource?.(evidenceIds.whatsappId, 'claimedAgency')}
-                  className="px-2.5 py-1 rounded bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] border border-[var(--satark-border)] font-mono text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>WhatsApp Message Claim</span>
-                  <ExternalLink className="w-3 h-3 text-[var(--satark-ink-muted)]" />
-                </button>
-                <button
-                  onClick={() => onNavigateToSource?.(evidenceIds.audioId, 'audioCoercion')}
-                  className="px-2.5 py-1 rounded bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] border border-[var(--satark-border)] font-mono text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>Voicenote Coercion</span>
-                  <ExternalLink className="w-3 h-3 text-[var(--satark-ink-muted)]" />
-                </button>
-                <button
-                  onClick={() => onNavigateToSource?.(evidenceIds.noticeId, 'noticeHeader')}
-                  className="px-2.5 py-1 rounded bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] border border-[var(--satark-border)] font-mono text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>Simulated Notice Sheet</span>
-                  <ExternalLink className="w-3 h-3 text-[var(--satark-ink-muted)]" />
-                </button>
+                {evidenceIds.whatsappId && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToSource?.(evidenceIds.whatsappId, 'claimedAgency')}
+                    className="px-2.5 py-1.5 rounded-md bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] border border-[var(--satark-border)] font-mono text-[11px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span>WhatsApp Message Claim</span>
+                    <ExternalLink className="w-3 h-3 text-[var(--satark-ink-muted)]" />
+                  </button>
+                )}
+                {evidenceIds.audioId && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToSource?.(evidenceIds.audioId, 'audioCoercion')}
+                    className="px-2.5 py-1.5 rounded-md bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] border border-[var(--satark-border)] font-mono text-[11px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span>Voicenote Coercion</span>
+                    <ExternalLink className="w-3 h-3 text-[var(--satark-ink-muted)]" />
+                  </button>
+                )}
+                {evidenceIds.noticeId && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToSource?.(evidenceIds.noticeId, 'noticeHeader')}
+                    className="px-2.5 py-1.5 rounded-md bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] border border-[var(--satark-border)] font-mono text-[11px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span>Simulated Notice Sheet</span>
+                    <ExternalLink className="w-3 h-3 text-[var(--satark-ink-muted)]" />
+                  </button>
+                )}
+                {!evidenceIds.whatsappId && leftSourceId && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToSource?.(leftSourceId, 'claimedAgency')}
+                    className="px-2.5 py-1.5 rounded-md bg-[var(--satark-paper-muted)] hover:bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] border border-[var(--satark-border)] font-mono text-[11px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span>Inspect Claim Source</span>
+                    <ExternalLink className="w-3 h-3 text-[var(--satark-ink-muted)]" />
+                  </button>
+                )}
               </div>
             </PaperSurface>
           )}
@@ -252,17 +289,17 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
             <PaperSurface
               variant="sheet"
               padding="lg"
-              className="bg-[var(--satark-signal-orange-light)]/20 border-2 border-[var(--satark-signal-orange)] space-y-4 animate-in fade-in duration-200"
+              className="bg-[var(--satark-signal-orange-light)]/30 border-[var(--satark-signal-orange-border)] space-y-4"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--satark-signal-orange-border)]">
-                <div className="flex items-center gap-2">
-                  <UserCheck className="w-5 h-5 text-[var(--satark-signal-orange)]" />
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--satark-signal-orange-border)]">
+                <div className="flex items-center gap-2.5">
+                  <UserCheck className="w-5 h-5 text-[var(--satark-signal-orange)] shrink-0" />
                   <div>
                     <h4 className="font-bold text-base text-[var(--satark-ink)]">
                       Stage 2: Extracted Payment Beneficiary
                     </h4>
                     <p className="text-xs text-[var(--satark-ink-secondary)]">
-                      Deterministic or AI Extraction from payment request
+                      Deterministic QR / payment URI extraction
                     </p>
                   </div>
                 </div>
@@ -271,111 +308,109 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                 </Badge>
               </div>
 
-              {/* Truthful QR Label & Disclaimer */}
               <div className="p-3 rounded-lg bg-white border border-[var(--satark-border-subtle)] text-xs text-[var(--satark-ink-secondary)] flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[var(--satark-verified-green)] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold text-[var(--satark-ink)]">
-                    Deterministic or AI Extraction
+                    Deterministic or Grounded Extraction
                   </p>
                   <p className="text-[11px] text-[var(--satark-ink-muted)] mt-0.5">
-                    Beneficiary extracted directly from the provided evidence.
+                    Beneficiary identity parsed directly from the submitted payment evidence.
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-3.5 rounded-xl bg-white border border-[var(--satark-signal-orange-border)] space-y-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-white border border-[var(--satark-signal-orange-border)] space-y-1">
                   <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
-                    Registered Payee Name
+                    Registered Payee / Beneficiary
                   </span>
-                  <p className="font-bold text-sm text-[var(--satark-ink)]">
+                  <p className="font-bold text-sm text-[var(--satark-ink)] break-words">
                     {rightText}
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-white border border-[var(--satark-signal-orange-border)] space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-white border border-[var(--satark-signal-orange-border)] space-y-1">
                   <span className="text-[10px] font-mono uppercase text-[var(--satark-ink-muted)]">
-                    Account Type &amp; Demanded Amount
+                    VPA &amp; Demanded Amount
                   </span>
-                  <p className="text-xs text-[var(--satark-ink-secondary)]">
-                    Extracted Beneficiary
+                  <p className="font-mono text-xs font-semibold text-[var(--satark-signal-orange-dark)] break-all">
+                    {beneficiaryVpa || beneficiaryName || 'Extracted from payment artifact'}
+                    {claimedAmountDetail ? ` · ₹${claimedAmountDetail}` : ''}
                   </p>
                 </div>
               </div>
 
-              {/* Source Anchor Link */}
-              <div className="pt-2 flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-mono text-[11px] text-[var(--satark-ink-muted)] mr-1">
-                  Inspect Source Anchor:
-                </span>
-                <button
-                  onClick={() => onNavigateToSource?.(evidenceIds.qrId, 'beneficiaryName')}
-                  className="px-2.5 py-1 rounded bg-white hover:bg-[var(--satark-paper-muted)] text-[var(--satark-ink)] border border-[var(--satark-signal-orange-border)] font-mono text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>Payment QR Payee Anchor</span>
-                  <ExternalLink className="w-3 h-3 text-[var(--satark-signal-orange)]" />
-                </button>
-              </div>
+              {(evidenceIds.qrId || rightSourceId) && (
+                <div className="pt-2 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-mono text-[11px] text-[var(--satark-ink-muted)] mr-1">
+                    Inspect Source Anchor:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigateToSource?.(evidenceIds.qrId || rightSourceId, 'beneficiaryName')
+                    }
+                    className="px-2.5 py-1.5 rounded-md bg-white hover:bg-[var(--satark-paper-muted)] text-[var(--satark-ink)] border border-[var(--satark-signal-orange-border)] font-mono text-[11px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span>Payment QR Payee Anchor</span>
+                    <ExternalLink className="w-3 h-3 text-[var(--satark-signal-orange)]" />
+                  </button>
+                </div>
+              )}
             </PaperSurface>
           )}
 
-          {/* Stage 3 Content: Identity Mismatch and Safe Conclusion */}
+          {/* Stage 3 Content: Visual Connector + Safe Conclusion */}
           {stage === 3 && (
-            <div className="space-y-4 animate-in fade-in duration-200">
-              {/* Side-by-Side Direct Comparison Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Left: Claimed Authority Summary */}
-                <PaperSurface
-                  variant="sheet"
-                  padding="md"
-                  className="bg-white border-2 border-[var(--satark-border)] space-y-2"
-                >
-                  <div className="flex items-center justify-between pb-1 border-b border-[var(--satark-border-subtle)] text-xs font-semibold text-[var(--satark-trust-blue)]">
-                    <span className="flex items-center gap-1.5">
-                      <Building className="w-3.5 h-3.5" />
-                      Claimed Authority
-                    </span>
-                    <Badge variant="default" size="sm">
-                      Government Agency
-                    </Badge>
+            <div className="space-y-4">
+              {/* Visual [Claimed] --(X does not match)--> [Beneficiary] Connector */}
+              <div className="p-4 sm:p-5 rounded-xl bg-[var(--satark-paper-elevated)] border border-[var(--satark-signal-orange-border)] grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3">
+                <div className="p-3.5 rounded-lg bg-white border border-[var(--satark-border)] space-y-1">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-[var(--satark-trust-blue)] font-semibold">
+                    <Building className="w-3.5 h-3.5 shrink-0" />
+                    <span>Claimed Authority</span>
                   </div>
-                  <h5 className="font-bold text-sm text-[var(--satark-ink)]">
-                    {leftText}
+                  <h5 className="font-bold text-sm text-[var(--satark-ink)] break-words">
+                    {claimedAgencyDetail}
                   </h5>
-                </PaperSurface>
+                </div>
 
-                {/* Right: Payment Beneficiary Summary */}
-                <PaperSurface
-                  variant="sheet"
-                  padding="md"
-                  className="bg-[var(--satark-signal-orange-light)]/30 border-2 border-[var(--satark-signal-orange)] space-y-2"
-                >
-                  <div className="flex items-center justify-between pb-1 border-b border-[var(--satark-signal-orange-border)] text-xs font-semibold text-[var(--satark-signal-orange)]">
-                    <span className="flex items-center gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5" />
-                      Extracted Beneficiary
-                    </span>
-                    <Badge variant="signal" size="sm">
-                      Personal Account
-                    </Badge>
+                <div className="flex sm:flex-col items-center justify-center gap-1.5 px-1">
+                  <span className="w-8 h-8 rounded-full bg-[var(--satark-signal-orange)] text-white flex items-center justify-center shadow-xs shrink-0">
+                    <X className="w-4 h-4 stroke-[2.5]" />
+                  </span>
+                  <span className="font-annotation text-sm font-bold text-[var(--satark-signal-orange-dark)] whitespace-nowrap">
+                    does not match
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-[var(--satark-signal-orange-light)]/50 border border-[var(--satark-signal-orange-border)] space-y-1">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-[var(--satark-signal-orange-dark)] font-semibold">
+                    <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                    <span>Extracted Beneficiary</span>
                   </div>
-                  <h5 className="font-bold text-sm text-[var(--satark-ink)]">
-                    {rightText}
+                  <h5 className="font-bold text-sm text-[var(--satark-ink)] break-words">
+                    {beneficiaryName || rightText}
                   </h5>
-                </PaperSurface>
+                  {beneficiaryVpa && (
+                    <p className="font-mono text-xs text-[var(--satark-signal-orange-dark)] break-all">
+                      {beneficiaryVpa}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Protective Conclusion Banner */}
               <PaperSurface
                 variant="sheet"
                 padding="lg"
-                className="bg-white border-2 border-[var(--satark-danger)] shadow-sm space-y-3"
+                className="bg-white border-l-4 border-l-[var(--satark-danger)] border-[var(--satark-danger-border)] space-y-3"
               >
                 <div className="flex items-start gap-3">
                   <ShieldAlert className="w-5 h-5 text-[var(--satark-danger)] shrink-0 mt-0.5" />
-                  <div className="space-y-1.5 text-xs text-[var(--satark-ink)]">
-                    <h4 className="font-bold text-sm sm:text-base text-[var(--satark-danger)]">
+                  <div className="space-y-2 text-xs text-[var(--satark-ink)]">
+                    <h4 className="font-bold text-sm sm:text-base text-[var(--satark-danger)] leading-snug">
                       {explanation}
                     </h4>
                     <p className="font-bold text-xs sm:text-sm text-[var(--satark-ink)]">
@@ -388,14 +423,13 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                       <p className="text-[var(--satark-ink-secondary)] leading-relaxed">
                         In India, no police department, CBI, ED, court, or statutory cyber cell
                         collects security bonds, bail, or fines via personal individual UPI handles
-                        or Google Pay accounts.
+                        or personal payment accounts.
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--satark-ink-muted)] pt-1">
                       <AlertTriangle className="w-3.5 h-3.5 text-[var(--satark-caution-amber)] shrink-0" />
                       <span>
-                        Protective intelligence assessment based strictly on verifiable evidence
-                        inconsistencies.
+                        Assessment grounded strictly in verifiable cross-modal evidence.
                       </span>
                     </div>
                   </div>
@@ -405,7 +439,7 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
           )}
 
           {/* Stepper Navigation Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
             <div className="flex items-center gap-2">
               {canGoPrev && (
                 <Button
@@ -424,14 +458,15 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                   size="sm"
                   onClick={nextStage}
                   aria-label="Next contradiction stage"
-                  icon={<ChevronRight className="w-4 h-4 text-white" />}
+                  icon={<ChevronRight className="w-4 h-4 text-[var(--satark-signal-orange)]" />}
+                  iconPosition="right"
                 >
                   Next
                 </Button>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"
@@ -448,97 +483,124 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                 aria-label="Replay reveal sequence from stage 1"
                 icon={<RotateCcw className="w-3.5 h-3.5" />}
               >
-                Replay sequence
+                Replay
               </Button>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 onClick={reset}
                 aria-label="Reset contradiction view"
               >
-                Reset
+                Collapse
               </Button>
             </div>
           </div>
         </div>
       )}
 
-      {/* State 3: Full Complete Comparison Expanded View */}
+      {/* State 3: Full Complete Side-by-Side Comparison View (100% Dynamic) */}
       {isRevealed && isCompleteComparison && (
-        <div className="space-y-4 animate-in fade-in duration-200">
-          {/* Side-by-Side Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-3">
             {/* Column 1: Claimed Authority */}
             <PaperSurface
               variant="sheet"
-              padding="lg"
-              className="bg-white border-2 border-[var(--satark-border)] space-y-3 relative"
+              padding="md"
+              className="bg-white border-[var(--satark-border-strong)] space-y-3 flex flex-col justify-between min-w-0 overflow-hidden"
             >
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--satark-border-subtle)]">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--satark-ink)]">
-                  <Building className="w-4 h-4 text-[var(--satark-trust-blue)]" />
-                  <span>1. Claimed Authority</span>
+              <div className="space-y-3 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--satark-border-subtle)]">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--satark-ink)]">
+                    <Building className="w-4 h-4 text-[var(--satark-trust-blue)] shrink-0" />
+                    <span>1. Claimed Authority</span>
+                  </div>
+                  <Badge variant="trust" size="sm">
+                    {leftEvidence?.sourceLabel || 'Claim Source'}
+                  </Badge>
                 </div>
-                <Badge variant="default" size="sm">
-                  WhatsApp &amp; Notice
-                </Badge>
-              </div>
 
-              <div className="space-y-2">
-                <h4 className="font-bold text-base text-[var(--satark-ink)]">
+                <h4 className="font-bold text-sm sm:text-base text-[var(--satark-ink)] break-words">
                   {leftText}
                 </h4>
-                <div className="p-2.5 rounded-lg bg-[var(--satark-paper-muted)] border border-[var(--satark-border-subtle)] text-xs font-mono space-y-1">
-                  <div>&bull; Mandate: Section 41A CrPC Arrest Warrant</div>
-                  <div>&bull; Demand: ₹18,500 "Statutory Bail Deposit"</div>
-                  <div>&bull; Tone: Strict urgency, 30m physical dispatch</div>
+
+                <div className="p-3 rounded-lg bg-[var(--satark-paper-muted)]/75 border border-[var(--satark-border-subtle)] text-xs font-mono space-y-1.5 text-[var(--satark-ink-secondary)] min-w-0">
+                  <div className="break-words">&bull; Claimed Org: {claimedAgencyDetail}</div>
+                  {claimedAmountDetail && (
+                    <div className="break-words">&bull; Demanded Amount: ₹{claimedAmountDetail}</div>
+                  )}
+                  <div className="break-all">
+                    &bull; Source File: {leftEvidence?.originalName || 'Submitted Communication'}
+                  </div>
                 </div>
-                <button
-                  onClick={() => onNavigateToSource?.(evidenceIds.whatsappId, 'claimedAgency')}
-                  className="text-xs font-mono text-[var(--satark-trust-blue)] hover:underline flex items-center gap-1 pt-1 cursor-pointer"
-                >
-                  <span>Inspect WhatsApp source</span>
-                  <ExternalLink className="w-3 h-3" />
-                </button>
               </div>
+
+              {leftSourceId && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateToSource?.(leftSourceId, 'claimedAgency')}
+                  className="text-xs font-mono font-semibold text-[var(--satark-trust-blue)] hover:underline inline-flex items-center gap-1 pt-1 cursor-pointer"
+                >
+                  <span>Inspect authority source</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </button>
+              )}
             </PaperSurface>
+
+            {/* Center Connector */}
+            <div className="flex lg:flex-col items-center justify-center gap-1.5 py-1">
+              <span className="w-8 h-8 rounded-full bg-[var(--satark-signal-orange)] text-white flex items-center justify-center shadow-xs shrink-0">
+                <X className="w-4 h-4 stroke-[2.5]" />
+              </span>
+              <span className="font-annotation text-sm font-bold text-[var(--satark-signal-orange-dark)] whitespace-nowrap">
+                does not match
+              </span>
+            </div>
 
             {/* Column 2: Decoded Beneficiary */}
             <PaperSurface
               variant="sheet"
-              padding="lg"
-              className="bg-[var(--satark-signal-orange-light)]/30 border-2 border-[var(--satark-signal-orange)] space-y-3 relative"
+              padding="md"
+              className="bg-[var(--satark-signal-orange-light)]/35 border-[var(--satark-signal-orange-border)] space-y-3 flex flex-col justify-between min-w-0 overflow-hidden"
             >
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--satark-signal-orange-border)]">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--satark-signal-orange)]">
-                  <UserCheck className="w-4 h-4" />
-                  <span>2. Actual Decoded Beneficiary</span>
+              <div className="space-y-3 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--satark-signal-orange-border)]">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--satark-signal-orange-dark)]">
+                    <UserCheck className="w-4 h-4 shrink-0" />
+                    <span>2. Actual Decoded Beneficiary</span>
+                  </div>
+                  <Badge variant="signal" size="sm">
+                    Payment Target
+                  </Badge>
                 </div>
-                <Badge variant="signal" size="sm">
-                  Decoded Payment QR
-                </Badge>
-              </div>
 
-              <div className="space-y-2">
-                <h4 className="font-bold text-base text-[var(--satark-ink)]">
+                <h4 className="font-bold text-sm sm:text-base text-[var(--satark-ink)] break-words [overflow-wrap:anywhere]">
                   {rightText}
                 </h4>
-                <div className="p-2.5 rounded-lg bg-white border border-[var(--satark-signal-orange-border)] text-xs font-mono space-y-1">
-                  <div>&bull; Account Type: Personal Savings Account</div>
-                  <div>&bull; Provider: ICICI Bank Retail UPI</div>
+
+                <div className="p-3 rounded-lg bg-white border border-[var(--satark-signal-orange-border)] text-xs font-mono space-y-1.5 text-[var(--satark-ink-secondary)] min-w-0">
+                  <div className="break-words">
+                    &bull; Payee Name: {beneficiaryName || 'Private Individual'}
+                  </div>
+                  <div className="break-all">
+                    &bull; Payee VPA: {beneficiaryVpa || 'Extracted from payment evidence'}
+                  </div>
                   <div>
-                    &bull; Institutional Treasury:{' '}
+                    &bull; Official Treasury Match:{' '}
                     <span className="text-[var(--satark-danger)] font-bold">NONE</span>
                   </div>
                 </div>
-                <button
-                  onClick={() => onNavigateToSource?.(evidenceIds.qrId, 'beneficiaryName')}
-                  className="text-xs font-mono text-[var(--satark-signal-orange-dark)] hover:underline flex items-center gap-1 pt-1 cursor-pointer"
-                >
-                  <span>Inspect QR source</span>
-                  <ExternalLink className="w-3 h-3" />
-                </button>
               </div>
+
+              {rightSourceId && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateToSource?.(rightSourceId, 'beneficiaryName')}
+                  className="text-xs font-mono font-semibold text-[var(--satark-signal-orange-dark)] hover:underline inline-flex items-center gap-1 pt-1 cursor-pointer"
+                >
+                  <span>Inspect payment source</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </button>
+              )}
             </PaperSurface>
           </div>
 
@@ -546,12 +608,12 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
           <PaperSurface
             variant="sheet"
             padding="lg"
-            className="bg-white border-2 border-[var(--satark-danger)] shadow-sm space-y-3"
+            className="bg-white border-l-4 border-l-[var(--satark-danger)] border-[var(--satark-danger-border)] space-y-3"
           >
             <div className="flex items-start gap-3">
               <ShieldAlert className="w-5 h-5 text-[var(--satark-danger)] shrink-0 mt-0.5" />
-              <div className="space-y-1 text-xs text-[var(--satark-ink)]">
-                <h4 className="font-bold text-sm sm:text-base text-[var(--satark-danger)]">
+              <div className="space-y-2 text-xs text-[var(--satark-ink)]">
+                <h4 className="font-bold text-sm sm:text-base text-[var(--satark-danger)] leading-snug">
                   {explanation}
                 </h4>
                 <p className="font-bold text-xs sm:text-sm text-[var(--satark-ink)]">
@@ -563,23 +625,16 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                   </p>
                   <p className="text-[var(--satark-ink-secondary)] leading-relaxed">
                     In India, no police department, CBI, ED, court, or statutory cyber cell collects
-                    security bonds, bail, or fines via personal individual UPI handles or Google Pay
-                    accounts.
+                    security bonds, bail, or fines via personal individual UPI handles or personal
+                    payment accounts.
                   </p>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--satark-ink-muted)] pt-1">
-                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--satark-caution-amber)] shrink-0" />
-                  <span>
-                    Protective intelligence assessment based strictly on verifiable evidence
-                    inconsistencies.
-                  </span>
                 </div>
               </div>
             </div>
           </PaperSurface>
 
           {/* Actions Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
             <Button
               variant="secondary"
               size="sm"
@@ -597,15 +652,15 @@ export const MismatchComparison: React.FC<MismatchComparisonProps> = ({
                 aria-label="Replay reveal sequence"
                 icon={<RotateCcw className="w-3.5 h-3.5" />}
               >
-                Replay sequence
+                Replay
               </Button>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 onClick={reset}
                 aria-label="Reset contradiction view"
               >
-                Reset
+                Collapse
               </Button>
             </div>
           </div>

@@ -1,11 +1,11 @@
 import React, { useState, useCallback } from 'react';
 import { Layers, Eye, GitCompare, ShieldCheck } from 'lucide-react';
-import { DemoFixtureData, RichEvidenceItem } from '../../demo/fixtures/digitalArrestCase';
-import { WorkspaceCommandBar } from './WorkspaceCommandBar';
-import { EvidenceNavigator } from './EvidenceNavigator';
-import { EvidenceCanvas } from './EvidenceCanvas';
-import { IntelligenceRail } from './IntelligenceRail';
-import { DossierModal } from './DossierModal';
+import { DemoFixtureData, RichEvidenceItem } from '../../demo/fixtures/digitalArrestCase.js';
+import { WorkspaceCommandBar } from './WorkspaceCommandBar.js';
+import { EvidenceNavigator } from './EvidenceNavigator.js';
+import { EvidenceCanvas } from './EvidenceCanvas.js';
+import { IntelligenceRail } from './IntelligenceRail.js';
+import { DossierModal } from './DossierModal.js';
 import { EvidenceFieldAnchor } from '@satark/contracts';
 
 interface EvidenceWorkspaceProps {
@@ -27,6 +27,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
   const [highlightedAnchor, setHighlightedAnchor] = useState<EvidenceFieldAnchor | null>(null);
   const [isDossierOpen, setIsDossierOpen] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('inspection');
+  const [resetVersion, setResetVersion] = useState(0);
 
   const selectedItem: RichEvidenceItem | undefined =
     fixture.evidenceItems.find((item: RichEvidenceItem) => item.id === selectedEvidenceId) ||
@@ -37,6 +38,7 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
     audioId: fixture.evidenceItems.find((i) => i.kind === 'audio')?.id || '',
     noticeId: fixture.evidenceItems.find((i) => i.kind === 'pdf')?.id || '',
     qrId: fixture.evidenceItems.find((i) => i.kind === 'qr')?.id || '',
+    imageId: fixture.evidenceItems.find((i) => i.kind === 'image')?.id || '',
   };
 
   const handleSelectEvidenceById = useCallback((id: string, anchor?: EvidenceFieldAnchor) => {
@@ -62,74 +64,82 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
     }
   }, []);
 
+  const handleFullReset = useCallback(() => {
+    setSelectedEvidenceId(fixture.evidenceItems[0]?.id || '');
+    setHighlightedAnchor(null);
+    setIsDossierOpen(false);
+    setActiveMobileTab('inspection');
+    setResetVersion((v) => v + 1);
+    onResetCase?.();
+  }, [fixture.evidenceItems, onResetCase]);
+
   return (
-    <div className="min-h-[calc(100vh-80px)] flex flex-col bg-[var(--satark-canvas)]">
-      {/* Top Command Bar */}
+    <div className="flex-1 flex flex-col bg-[var(--satark-canvas)]">
+      {/* Top Case Command Bar */}
       <WorkspaceCommandBar
         title={fixture.caseRecord.title}
         isDemo={fixture.caseRecord.mode === 'demo'}
         liveModeLabel={liveModeLabel}
+        riskLevel={fixture.assessment.riskLevel}
         onOpenDossier={() => setIsDossierOpen(true)}
-        onResetCase={onResetCase}
+        onResetCase={onResetCase ? handleFullReset : undefined}
       />
 
-      {/* Mobile Tab Bar (< md) */}
-      <div className="md:hidden border-b border-[var(--satark-border)] bg-[var(--satark-paper-pure)] px-2 py-1.5 flex justify-around">
-        <button
-          onClick={() => setActiveMobileTab('evidence')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-            activeMobileTab === 'evidence'
-              ? 'bg-[var(--satark-paper-muted)] text-[var(--satark-ink)] font-bold'
-              : 'text-[var(--satark-ink-muted)] hover:text-[var(--satark-ink)]'
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5" />
-          <span>Evidence ({fixture.evidenceItems.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveMobileTab('inspection')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-            activeMobileTab === 'inspection'
-              ? 'bg-[var(--satark-paper-muted)] text-[var(--satark-ink)] font-bold'
-              : 'text-[var(--satark-ink-muted)] hover:text-[var(--satark-ink)]'
-          }`}
-        >
-          <Eye className="w-3.5 h-3.5" />
-          <span>Inspect</span>
-        </button>
-
-        <button
-          onClick={() => setActiveMobileTab('mismatch')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-            activeMobileTab === 'mismatch'
-              ? 'bg-[var(--satark-danger-light)] text-[var(--satark-danger)] font-bold'
-              : 'text-[var(--satark-ink-muted)] hover:text-[var(--satark-ink)]'
-          }`}
-        >
-          <GitCompare className="w-3.5 h-3.5" />
-          <span>Mismatch</span>
-        </button>
-
-        <button
-          onClick={() => setActiveMobileTab('actions')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-            activeMobileTab === 'actions'
-              ? 'bg-[var(--satark-trust-blue-light)] text-[var(--satark-trust-blue)] font-bold'
-              : 'text-[var(--satark-ink-muted)] hover:text-[var(--satark-ink)]'
-          }`}
-        >
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Actions</span>
-        </button>
+      {/* Mobile Tab Bar (< md), pinned cleanly below the 64px global header */}
+      <div className="md:hidden sticky top-16 z-20 border-b border-[var(--satark-border)] bg-[var(--satark-paper-pure)]/95 backdrop-blur-sm px-2 py-2 flex items-center justify-between gap-1 overflow-x-auto">
+        {(
+          [
+            {
+              id: 'evidence' as const,
+              label: `Files (${fixture.evidenceItems.length})`,
+              icon: <Layers className="w-3.5 h-3.5 shrink-0" />,
+              activeClass: 'bg-[var(--satark-ink)] text-[#FAF7F0]',
+            },
+            {
+              id: 'inspection' as const,
+              label: 'Inspect',
+              icon: <Eye className="w-3.5 h-3.5 shrink-0" />,
+              activeClass: 'bg-[var(--satark-ink)] text-[#FAF7F0]',
+            },
+            {
+              id: 'mismatch' as const,
+              label: 'Mismatch',
+              icon: <GitCompare className="w-3.5 h-3.5 shrink-0" />,
+              activeClass: 'bg-[var(--satark-danger-light)] text-[var(--satark-danger)] border border-[var(--satark-danger-border)]',
+            },
+            {
+              id: 'actions' as const,
+              label: 'Actions',
+              icon: <ShieldCheck className="w-3.5 h-3.5 shrink-0" />,
+              activeClass: 'bg-[var(--satark-trust-blue-light)] text-[var(--satark-trust-blue)] border border-[var(--satark-trust-blue-border)]',
+            },
+          ] as const
+        ).map((tab) => {
+          const active = activeMobileTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveMobileTab(tab.id)}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                active
+                  ? tab.activeClass
+                  : 'text-[var(--satark-ink-secondary)] hover:bg-[var(--satark-paper-muted)]'
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Main Workspace Layout */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-        {/* Desktop 3-Column Layout */}
-        <div className="hidden md:grid grid-cols-12 gap-6 items-start">
-          {/* Left Rail: Evidence Navigator (3 cols) */}
-          <div className="col-span-3 sticky top-4">
+      {/* Main Workspace Desk */}
+      <div className="flex-1 max-w-[90rem] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {/* Desktop & Tablet Layout: 2-column (md..xl) -> True 3-column Desk (xl+) with sticky top-20 clearing the 64px Header */}
+        <div className="hidden md:grid md:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[268px_minmax(0,1fr)_336px] gap-6 lg:gap-7 items-start">
+          {/* Left Rail: Evidence Navigator (sticky clears 64px global header cleanly) */}
+          <aside className="sticky top-20 self-start max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain satark-thin-scroll pr-1">
             <EvidenceNavigator
               items={fixture.evidenceItems}
               selectedId={selectedItem?.id || ''}
@@ -138,38 +148,41 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
                 setHighlightedAnchor(null);
               }}
             />
-          </div>
+          </aside>
 
-          {/* Center Canvas: Evidence & Mismatch Viewers (6 cols) */}
-          <div className="col-span-6 space-y-6">
+          {/* Center Canvas: Evidence Viewer & Mismatch Stage */}
+          <section className="min-w-0 space-y-6">
             {selectedItem ? (
               <EvidenceCanvas
                 selectedItem={selectedItem}
+                allItems={fixture.evidenceItems}
                 highlightedAnchor={highlightedAnchor}
                 onNavigateToSource={handleNavigateToSource}
                 onReturnToContradiction={handleReturnToContradiction}
                 evidenceIds={evidenceIds}
                 contradictions={fixture.contradictions}
+                resetKey={resetVersion}
               />
             ) : (
               <div className="p-8 text-center text-sm font-mono text-[var(--satark-ink-secondary)] bg-[var(--satark-paper-pure)] rounded-xl border border-[var(--satark-border)]">
                 No evidence artifacts uploaded for this case yet.
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Right Rail: Intelligence & Safe Actions (3 cols) */}
-          <div className="col-span-3 sticky top-4 max-h-[calc(100vh-140px)] overflow-y-auto pr-1">
+          {/* Right Rail: Intelligence & Safe Actions (full-width clean section on md..xl; sticky scrollable right rail on xl+) */}
+          <aside className="md:col-span-2 xl:col-span-1 xl:sticky xl:top-20 xl:self-start xl:max-h-[calc(100dvh-9.5rem)] xl:overflow-y-auto xl:overscroll-contain satark-thin-scroll xl:pr-1.5 pb-4 min-w-0">
             <IntelligenceRail
               assessment={fixture.assessment}
               contradictions={fixture.contradictions}
               safeActions={fixture.safeActions}
               onSelectEvidenceById={handleSelectEvidenceById}
+              resetKey={resetVersion}
             />
-          </div>
+          </aside>
         </div>
 
-        {/* Mobile Single-Column Responsive View */}
+        {/* Mobile Single-Column Guided View */}
         <div className="md:hidden space-y-6">
           {activeMobileTab === 'evidence' && (
             <EvidenceNavigator
@@ -186,23 +199,27 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
           {activeMobileTab === 'inspection' && selectedItem && (
             <EvidenceCanvas
               selectedItem={selectedItem}
+              allItems={fixture.evidenceItems}
               highlightedAnchor={highlightedAnchor}
               onNavigateToSource={handleNavigateToSource}
               onReturnToContradiction={handleReturnToContradiction}
               evidenceIds={evidenceIds}
               contradictions={fixture.contradictions}
+              resetKey={resetVersion}
             />
           )}
 
           {activeMobileTab === 'mismatch' && selectedItem && (
             <EvidenceCanvas
               selectedItem={selectedItem}
+              allItems={fixture.evidenceItems}
               showMismatchOnly
               highlightedAnchor={highlightedAnchor}
               onNavigateToSource={handleNavigateToSource}
               onReturnToContradiction={handleReturnToContradiction}
               evidenceIds={evidenceIds}
               contradictions={fixture.contradictions}
+              resetKey={resetVersion}
             />
           )}
 
@@ -212,12 +229,13 @@ export const EvidenceWorkspace: React.FC<EvidenceWorkspaceProps> = ({
               contradictions={fixture.contradictions}
               safeActions={fixture.safeActions}
               onSelectEvidenceById={handleSelectEvidenceById}
+              resetKey={resetVersion}
             />
           )}
         </div>
       </div>
 
-      {/* Dossier Modal */}
+      {/* Native Accessible Dossier Dialog */}
       <DossierModal
         isOpen={isDossierOpen}
         onClose={() => setIsDossierOpen(false)}

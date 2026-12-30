@@ -1,141 +1,271 @@
-import React from 'react';
-import { MessageSquare, FileText, Mic, QrCode, AlertTriangle } from 'lucide-react';
-import { PaperSurface } from '../../../components/ui/PaperSurface';
-import { Badge } from '../../../components/ui/Badge';
-import { DoodleArrow } from '../../../components/doodles/DoodleArrow';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  MessageSquare,
+  FileText,
+  Mic,
+  QrCode,
+  Building,
+  UserCheck,
+  X,
+  ArrowUpRight,
+} from 'lucide-react';
+import { Badge } from '../../../components/ui/Badge.js';
+
+type PreviewTabId = 'whatsapp' | 'voice' | 'notice' | 'qr';
+
+interface PreviewArtifact {
+  id: PreviewTabId;
+  shortLabel: string;
+  title: string;
+  meta: string;
+  icon: React.ReactNode;
+  tag: string;
+  highlightNote: string;
+  content: React.ReactNode;
+}
 
 export const EvidenceMockStack: React.FC = () => {
-  return (
-    <div className="relative w-full max-w-lg mx-auto lg:max-w-none">
-      {/* Background paper glow */}
-      <div className="absolute -inset-2 bg-gradient-to-tr from-[var(--satark-canvas-subtle)] to-[var(--satark-paper-muted)] rounded-2xl -rotate-1 opacity-70" />
+  const [activeTab, setActiveTab] = useState<PreviewTabId>('whatsapp');
 
-      <PaperSurface
-        variant="elevated"
-        padding="lg"
-        className="relative z-10 border border-[var(--satark-border)] shadow-xl overflow-hidden"
-      >
-        {/* Dossier Header */}
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--satark-border)]">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--satark-signal-orange)] animate-pulse" />
-            <span className="font-mono text-xs uppercase tracking-wider font-semibold text-[var(--satark-ink)]">
-              Multi-Source Evidence Dossier #048
+  const artifacts: PreviewArtifact[] = [
+    {
+      id: 'whatsapp',
+      shortLabel: 'WhatsApp',
+      title: 'WhatsApp Urgent Summons',
+      meta: '10:42 AM · +91 98110 *****',
+      icon: <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />,
+      tag: 'Claimed Authority',
+      highlightNote: 'Urgency + agency claim',
+      content: (
+        <p className="text-xs sm:text-[13px] text-[var(--satark-ink-secondary)] leading-relaxed">
+          &ldquo;FINAL WARNING — Case #ND-4892/2026. This is{' '}
+          <mark className="paper-highlight text-[var(--satark-ink)]">
+            National Security Services
+          </mark>
+          . A non-bailable warrant is active. Pay the verification security bond of{' '}
+          <mark className="bg-[var(--satark-signal-orange-light)] text-[var(--satark-signal-orange-dark)] px-1 rounded font-semibold">
+            ₹18,500
+          </mark>{' '}
+          before 11:30 AM to avoid physical custody.&rdquo;
+        </p>
+      ),
+    },
+    {
+      id: 'voice',
+      shortLabel: 'Voice Note',
+      title: 'Voice Note — DSP Sharma',
+      meta: '0:42 sec · Coercion Signal',
+      icon: <Mic className="w-3.5 h-3.5 text-[var(--satark-signal-orange)]" />,
+      tag: 'Isolation Mandate',
+      highlightNote: 'Digital Arrest script',
+      content: (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[var(--satark-paper-muted)] border border-[var(--satark-border-subtle)] text-[11px] font-mono text-[var(--satark-ink-secondary)]">
+            <span className="text-[var(--satark-signal-orange)] font-bold">0:18</span>
+            <span className="tracking-tight text-[var(--satark-ink-muted)] truncate">
+              &#9614;&#9613;&#9615;&#9612;&#9615;&#9614;&#9613;&#9615;&#9612;&#9614;&#9613;&#9615;
+            </span>
+            <span className="ml-auto text-[10px] text-[var(--satark-ink-muted)]">0:42</span>
+          </div>
+          <p className="text-xs sm:text-[13px] text-[var(--satark-ink-secondary)] leading-relaxed">
+            &ldquo;You are{' '}
+            <mark className="bg-[var(--satark-danger-light)] text-[var(--satark-danger)] px-1 rounded font-semibold">
+              strictly prohibited from disconnecting
+            </mark>{' '}
+            or telling any family member. Transfer ₹18,500 to the QR sent on chat.&rdquo;
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: 'notice',
+      shortLabel: 'PDF Notice',
+      title: 'Notice of Digital Custody.pdf',
+      meta: '1 Page · Unverified Seal',
+      icon: <FileText className="w-3.5 h-3.5 text-[var(--satark-trust-blue)]" />,
+      tag: 'Fabricated Seal',
+      highlightNote: 'Misuses Section 41A CrPC',
+      content: (
+        <div className="space-y-1.5">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--satark-trust-blue)] font-semibold">
+            OFFICIAL SUMMONS — CENTRAL CYBER CELL
+          </p>
+          <p className="text-xs sm:text-[13px] text-[var(--satark-ink-secondary)] leading-relaxed">
+            &ldquo;Section 41A CrPC attachment order pending immediate clearance deposit of{' '}
+            <strong className="text-[var(--satark-ink)]">Rs. 18,500/-</strong>. Failure to settle
+            warrants immediate dispatch.&rdquo;
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: 'qr',
+      shortLabel: 'Payment QR',
+      title: 'Decoded UPI Payment QR',
+      meta: 'Deterministic URI Parse',
+      icon: <QrCode className="w-3.5 h-3.5 text-[var(--satark-signal-orange)]" />,
+      tag: 'Personal VPA',
+      highlightNote: 'Routes to private savings account',
+      content: (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-lg border border-[var(--satark-signal-orange-border)]">
+          <div className="min-w-0">
+            <p className="font-mono text-xs sm:text-sm font-bold text-[var(--satark-signal-orange-dark)] break-all">
+              ravi.kumar1992@okicici
+            </p>
+            <p className="text-xs text-[var(--satark-ink-secondary)] mt-0.5">
+              Registered Payee: <strong className="text-[var(--satark-ink)]">Ravi Kumar</strong>{' '}
+              (Individual)
+            </p>
+          </div>
+          <span className="font-mono font-bold text-sm text-[var(--satark-ink)] tabular-nums">
+            ₹18,500.00
+          </span>
+        </div>
+      ),
+    },
+  ];
+
+  const current = artifacts.find((a) => a.id === activeTab) || artifacts[0]!;
+
+  return (
+    <div className="relative w-full">
+      {/* Archival Desk Window */}
+      <div className="rounded-2xl border border-[var(--satark-border-strong)] bg-[var(--satark-paper-elevated)] shadow-[0_12px_40px_rgba(23,22,20,0.09),0_2px_6px_rgba(23,22,20,0.04)] overflow-hidden">
+        {/* Desk Window Top Bar */}
+        <div className="px-4 sm:px-5 py-3 border-b border-[var(--satark-border)] bg-[var(--satark-canvas-subtle)]/80 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2 h-2 rounded-full bg-[var(--satark-signal-orange)] shrink-0" />
+            <span className="font-mono text-[11px] font-semibold text-[var(--satark-ink)] truncate">
+              Case #ND-4892 &bull; 4 Artifacts
             </span>
           </div>
-          <Badge variant="demo" size="sm">
-            Simulation
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="demo" size="sm">
+              Interactive Preview
+            </Badge>
+          </div>
         </div>
 
-        {/* Evidence Items Grid / Stack */}
-        <div className="space-y-3">
-          {/* Item 1: WhatsApp Message */}
-          <div className="p-3.5 rounded-lg bg-[var(--satark-paper-pure)] border border-[var(--satark-border-subtle)] shadow-xs transition-transform hover:-translate-y-0.5">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--satark-ink)]">
-                <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />
-                <span>WhatsApp Message</span>
-              </div>
-              <span className="font-mono text-[10px] text-[var(--satark-ink-muted)]">10:42 AM</span>
-            </div>
-            <p className="text-xs text-[var(--satark-ink-secondary)] leading-relaxed">
-              "This is{' '}
-              <span className="font-semibold bg-[#fee79a]/60 px-1 rounded">
-                National Security Services
-              </span>
-              . A warrant of arrest has been issued. Settle fee immediately to avoid custody."
-            </p>
-          </div>
+        {/* Interactive Evidence Modality Tabs */}
+        <div
+          role="tablist"
+          aria-label="Preview case evidence artifacts"
+          className="px-3 sm:px-4 pt-3 pb-2 border-b border-[var(--satark-border-subtle)] bg-[var(--satark-paper-elevated)] flex items-center gap-1.5 overflow-x-auto"
+        >
+          {artifacts.map((item) => {
+            const selected = item.id === activeTab;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveTab(item.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                  selected
+                    ? 'bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] font-semibold border border-[var(--satark-border-strong)] shadow-xs'
+                    : 'text-[var(--satark-ink-muted)] hover:text-[var(--satark-ink)] hover:bg-[var(--satark-paper-muted)] border border-transparent'
+                }`}
+              >
+                {item.icon}
+                <span>{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
 
-          {/* Item 2: Voice Note */}
-          <div className="p-3.5 rounded-lg bg-[var(--satark-paper-pure)] border border-[var(--satark-border-subtle)] shadow-xs transition-transform hover:-translate-y-0.5">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--satark-ink)]">
-                <Mic className="w-3.5 h-3.5 text-[var(--satark-signal-orange)]" />
-                <span>Voice Note (DSP Sharma)</span>
-              </div>
-              <span className="font-mono text-[10px] text-[var(--satark-ink-muted)]">0:42 sec</span>
-            </div>
-            <div className="flex items-center gap-2 bg-[var(--satark-paper-muted)]/60 p-1.5 rounded text-[11px] font-mono text-[var(--satark-ink-secondary)]">
-              <span className="text-[var(--satark-signal-orange)]">▶ |||||▌||||▌|||</span>
-              <span className="text-[10px] text-[var(--satark-ink-muted)]">
-                "Do not disconnect this call..."
-              </span>
-            </div>
-          </div>
-
-          {/* Item 3: Fake Notice */}
-          <div className="p-3.5 rounded-lg bg-[var(--satark-paper-pure)] border border-[var(--satark-border-subtle)] shadow-xs transition-transform hover:-translate-y-0.5">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--satark-ink)]">
-                <FileText className="w-3.5 h-3.5 text-[var(--satark-trust-blue)]" />
-                <span>Notice of Attachment.pdf</span>
+        {/* Active Artifact Sheet */}
+        <div className="p-4 sm:p-5 space-y-4 bg-[var(--satark-paper-pure)]">
+          <div className="p-4 rounded-xl bg-[var(--satark-paper-elevated)] border border-[var(--satark-border)] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-2 font-semibold text-[var(--satark-ink)]">
+                {current.icon}
+                <span>{current.title}</span>
               </div>
               <span className="font-mono text-[10px] text-[var(--satark-ink-muted)]">
-                Official Seal
+                {current.meta}
               </span>
             </div>
-            <p className="text-xs text-[var(--satark-ink-muted)] italic">
-              "Immediate verification penalty of ₹18,500 required under Section 41A."
-            </p>
-          </div>
 
-          {/* Item 4: Payment QR / UPI Destination */}
-          <div className="p-3.5 rounded-lg bg-[var(--satark-paper-pure)] border-2 border-[var(--satark-signal-orange)]/60 bg-[var(--satark-signal-orange-light)]/20 shadow-xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-[var(--satark-signal-orange)]">
-                <QrCode className="w-4 h-4 text-[var(--satark-signal-orange)]" />
-                <span>Decoded UPI Payment Target</span>
-              </div>
-              <Badge variant="signal" size="sm">
-                Target
-              </Badge>
-            </div>
-            <div className="font-mono text-xs text-[var(--satark-ink)] flex items-center justify-between bg-white p-2 rounded border border-[var(--satark-signal-orange-border)]">
-              <div>
-                <p className="font-bold text-[var(--satark-signal-orange)]">
-                  ravi.kumar1992@okicici
-                </p>
-                <p className="text-[11px] text-[var(--satark-ink-secondary)]">
-                  Name: Ravi Kumar (Individual)
-                </p>
-              </div>
-              <span className="font-bold text-sm text-[var(--satark-ink)]">₹18,500</span>
+            {current.content}
+
+            <div className="pt-2 border-t border-[var(--satark-border-subtle)] flex items-center justify-between text-[11px]">
+              <span className="font-mono text-[var(--satark-ink-muted)]">{current.tag}</span>
+              <span className="font-annotation text-sm text-[var(--satark-signal-orange)] font-bold">
+                {current.highlightNote}
+              </span>
             </div>
           </div>
-        </div>
 
-        {/* Grounded Contradiction Callout */}
-        <div className="mt-4 pt-3 border-t border-[var(--satark-border)] bg-[var(--satark-signal-orange-light)]/70 -mx-7 -mb-7 p-4 px-6 border-t-2 border-[var(--satark-signal-orange)]">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-[var(--satark-signal-orange)] shrink-0 mt-0.5" />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-xs uppercase tracking-wider text-[var(--satark-signal-orange)]">
-                  Cross-Modal Contradiction Detected
+          {/* Core Cross-Modal Contradiction Visual Diagram */}
+          <div className="p-4 rounded-xl bg-[var(--satark-signal-orange-light)]/55 border border-[var(--satark-signal-orange-border)] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--satark-signal-orange-dark)]">
+                Key Mismatch Revealed
+              </span>
+              <Link
+                to="/demo"
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--satark-ink)] hover:text-[var(--satark-signal-orange)] transition-colors"
+              >
+                <span>Inspect full desk</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2.5">
+              {/* Claimed Org */}
+              <div className="p-3 rounded-lg bg-white border border-[var(--satark-border)] space-y-0.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-[var(--satark-trust-blue)] font-semibold">
+                  <Building className="w-3 h-3 shrink-0" />
+                  <span>Claimed Authority</span>
+                </div>
+                <p className="text-xs font-bold text-[var(--satark-ink)] leading-snug">
+                  National Security Services
+                </p>
+                <p className="text-[11px] text-[var(--satark-ink-muted)]">
+                  WhatsApp &amp; Notice PDF
+                </p>
+              </div>
+
+              {/* Connector */}
+              <div className="flex sm:flex-col items-center justify-center gap-1.5 py-0.5 px-1">
+                <span className="w-7 h-7 rounded-full bg-[var(--satark-signal-orange)] text-white flex items-center justify-center shadow-xs shrink-0">
+                  <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                </span>
+                <span className="font-annotation text-sm font-bold text-[var(--satark-signal-orange-dark)] whitespace-nowrap leading-none">
+                  does not match
                 </span>
               </div>
-              <p className="text-xs text-[var(--satark-ink)] mt-1 leading-snug">
-                Claimed authority is{' '}
-                <strong className="underline">National Security Services</strong>, but payment route
-                leads to private individual <strong className="underline">Ravi Kumar</strong>.
-              </p>
+
+              {/* Decoded Beneficiary */}
+              <div className="p-3 rounded-lg bg-white border border-[var(--satark-signal-orange-border)] space-y-0.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-[var(--satark-signal-orange-dark)] font-semibold">
+                  <UserCheck className="w-3 h-3 shrink-0" />
+                  <span>UPI Recipient</span>
+                </div>
+                <p className="text-xs font-bold text-[var(--satark-ink)] leading-snug">
+                  Ravi Kumar
+                </p>
+                <p className="font-mono text-[11px] text-[var(--satark-signal-orange-dark)] break-all">
+                  ravi.kumar1992@okicici
+                </p>
+              </div>
             </div>
+
+            <p className="text-xs text-[var(--satark-ink-secondary)] leading-relaxed">
+              <strong className="text-[var(--satark-danger)]">High risk — pause before paying.</strong>{' '}
+              Government agencies never collect bail or verification bonds via personal UPI handles.
+            </p>
           </div>
         </div>
-      </PaperSurface>
+      </div>
 
-      {/* Floating Annotation */}
-      <div className="hidden sm:flex absolute -bottom-6 -right-6 items-center gap-1.5 bg-[var(--satark-paper-pure)] px-3 py-1.5 rounded-full border border-[var(--satark-border)] shadow-md z-20">
-        <span className="font-annotation text-sm text-[var(--satark-signal-orange)] font-bold">
-          Discovered in seconds
+      {/* Subtle Handwritten Editorial Note */}
+      <div className="hidden sm:flex items-center justify-end mt-3 pr-2">
+        <span className="font-annotation text-base text-[var(--satark-ink-muted)]">
+          Not a guess &mdash; a grounded cross-modal comparison.
         </span>
-        <DoodleArrow
-          direction="curved-up"
-          color="var(--satark-signal-orange)"
-          className="w-6 h-4"
-        />
       </div>
     </div>
   );

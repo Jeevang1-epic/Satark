@@ -10,11 +10,11 @@ import {
   AlertCircle,
   Sparkles,
 } from 'lucide-react';
-import { RichEvidenceItem } from '../../../demo/fixtures/digitalArrestCase';
-import { PaperSurface } from '../../../../components/ui/PaperSurface';
-import { Badge } from '../../../../components/ui/Badge';
-import { Button } from '../../../../components/ui/Button';
-import { useSpeechSynthesis, SpeechPlaybackStatus } from '../../../../hooks/useSpeechSynthesis';
+import { RichEvidenceItem } from '../../../demo/fixtures/digitalArrestCase.js';
+import { PaperSurface } from '../../../../components/ui/PaperSurface.js';
+import { Badge } from '../../../../components/ui/Badge.js';
+import { Button } from '../../../../components/ui/Button.js';
+import { useSpeechSynthesis, SpeechPlaybackStatus } from '../../../../hooks/useSpeechSynthesis.js';
 
 interface AudioEvidenceViewProps {
   item: RichEvidenceItem;
@@ -28,11 +28,23 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
   onReturnToContradiction,
 }) => {
   const transcriptText = item.details.audioTranscript || '';
-  const { status, statusLabel, isAvailable, activeCharIndex, play, pause, resume, restart, stop } =
-    useSpeechSynthesis({
-      text: transcriptText,
-      langPreference: 'en-IN',
-    });
+  const {
+    status,
+    statusLabel,
+    playbackMode,
+    progressPercent,
+    isAvailable,
+    activeCharIndex,
+    activeCharLength,
+    play,
+    pause,
+    resume,
+    restart,
+    stop,
+  } = useSpeechSynthesis({
+    text: transcriptText,
+    langPreference: 'en-IN',
+  });
 
   const getStatusBadgeVariant = (s: SpeechPlaybackStatus) => {
     switch (s) {
@@ -45,30 +57,62 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
       case 'error':
         return 'danger';
       case 'unavailable':
-        return 'default';
       case 'ready':
       default:
         return 'default';
     }
   };
 
+  // Avoid duplicate "(Claimed Officer)" suffix if sender already includes it
+  const cleanSender = item.details.sender?.replace(/\s*\(Claimed Officer\)/i, '') || 'Audio Source';
+
+  const renderHighlightedTranscript = () => {
+    if (!transcriptText) {
+      return 'Audio evidence artifact ingested. No transcript available.';
+    }
+    if (activeCharIndex === null || status !== 'speaking') {
+      return transcriptText;
+    }
+    const endIdx =
+      activeCharLength && activeCharLength > 0
+        ? Math.min(transcriptText.length, activeCharIndex + activeCharLength)
+        : Math.min(
+            transcriptText.length,
+            transcriptText.indexOf(' ', activeCharIndex) > activeCharIndex
+              ? transcriptText.indexOf(' ', activeCharIndex)
+              : activeCharIndex + 12,
+          );
+
+    return (
+      <>
+        {transcriptText.slice(0, activeCharIndex)}
+        <mark className="bg-[var(--satark-highlight)] text-[var(--satark-ink)] px-0.5 rounded font-semibold">
+          {transcriptText.slice(activeCharIndex, endIdx)}
+        </mark>
+        {transcriptText.slice(endIdx)}
+      </>
+    );
+  };
+
   return (
     <div className="space-y-4">
       {/* Evidence Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-[var(--satark-border)]">
-        <div className="flex items-center gap-2">
-          <Mic className="w-5 h-5 text-[var(--satark-signal-orange)] shrink-0" />
-          <div>
-            <h3 className="font-editorial text-lg font-bold text-[var(--satark-ink)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--satark-border)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-[var(--satark-signal-orange-light)] border border-[var(--satark-signal-orange-border)] flex items-center justify-center shrink-0">
+            <Mic className="w-4 h-4 text-[var(--satark-signal-orange)]" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-editorial text-lg font-bold text-[var(--satark-ink)] truncate">
               {item.title}
             </h3>
-            <span className="font-mono text-[11px] text-[var(--satark-ink-muted)]">
-              Claimed Officer: {item.details.sender} &bull; Expected Duration:{' '}
-              {item.details.audioDuration}
+            <span className="font-mono text-[11px] text-[var(--satark-ink-muted)] block truncate">
+              Claimed Officer: {cleanSender}
+              {item.details.audioDuration ? ` · Duration: ${item.details.audioDuration}` : ''}
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={getStatusBadgeVariant(status)} size="sm">
             {statusLabel}
           </Badge>
@@ -80,16 +124,17 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
 
       {/* Return to Contradiction Navigation Bar (if highlighted) */}
       {isFieldHighlighted && onReturnToContradiction && (
-        <div className="p-2.5 rounded-lg bg-[var(--satark-signal-orange-light)] border border-[var(--satark-signal-orange-border)] flex items-center justify-between text-xs">
+        <div className="p-2.5 rounded-lg bg-[var(--satark-signal-orange-light)] border border-[var(--satark-signal-orange-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-1.5 font-mono text-[var(--satark-signal-orange-dark)]">
-            <Sparkles className="w-4 h-4 text-[var(--satark-signal-orange)]" />
+            <Sparkles className="w-4 h-4 text-[var(--satark-signal-orange)] shrink-0" />
             <span className="font-semibold">
               Linked Source Anchor: Secrecy &amp; Immediate Arrest Threat
             </span>
           </div>
           <button
+            type="button"
             onClick={onReturnToContradiction}
-            className="px-2.5 py-1 rounded bg-white text-[var(--satark-ink)] border border-[var(--satark-border-strong)] hover:bg-[var(--satark-paper-muted)] font-mono text-[11px] font-semibold transition-colors cursor-pointer"
+            className="px-2.5 py-1 rounded bg-white text-[var(--satark-ink)] border border-[var(--satark-border-strong)] hover:bg-[var(--satark-paper-muted)] font-mono text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             &larr; Return to Mismatch
           </button>
@@ -100,19 +145,36 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
       <PaperSurface
         variant="sheet"
         padding="lg"
-        className="bg-[#FAF8F5] border border-[#E0D8C8] space-y-4"
+        className="bg-[var(--satark-paper-elevated)] space-y-4"
       >
+        {/* Real Live Audio Player when actual uploaded audio Blob/Signed URL is present */}
+        {item.previewUrl && (
+          <div className="p-4 rounded-xl bg-white border border-[var(--satark-border)] space-y-2">
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--satark-ink-muted)]">
+              <span className="font-semibold text-[var(--satark-ink)]">
+                Original Uploaded Audio Recording
+              </span>
+              <span>{item.mimeType}</span>
+            </div>
+            <audio controls src={item.previewUrl} className="w-full h-10">
+              Your browser does not support native audio playback.
+            </audio>
+          </div>
+        )}
+
         {/* Transparent Voice Notice */}
-        <div className="p-2.5 rounded-lg bg-[var(--satark-paper-muted)] border border-[var(--satark-border-subtle)] flex items-center justify-between text-xs text-[var(--satark-ink-secondary)]">
-          <div className="flex items-center gap-2">
+        <div className="p-3 rounded-lg bg-[var(--satark-paper-muted)] border border-[var(--satark-border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--satark-ink-secondary)]">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <Volume2 className="w-4 h-4 text-[var(--satark-signal-orange)] shrink-0" />
-            <span className="font-mono text-[11px]">
-              <strong>Synthetic seeded demo voice:</strong> Synthesized browser speech demonstration
-              of seeded scam transcript.
+            <span className="font-mono text-[11px] leading-snug">
+              <strong>Synthetic seeded demo voice:</strong>{' '}
+              {playbackMode === 'timed_walkthrough'
+                ? 'Browser speech voices unavailable; running synchronized transcript walkthrough.'
+                : 'Synthesized browser speech demonstration of transcript.'}
             </span>
           </div>
-          <span className="hidden sm:inline-block font-mono text-[10px] text-[var(--satark-ink-muted)] uppercase">
-            Web Speech API
+          <span className="font-mono text-[10px] text-[var(--satark-ink-muted)] uppercase whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-white border border-[var(--satark-border-subtle)]">
+            {playbackMode === 'timed_walkthrough' ? 'Timed Walkthrough' : 'Web Speech API'}
           </span>
         </div>
 
@@ -132,19 +194,18 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
           </div>
         )}
 
-        {/* Controls and Decorative Waveform Indicator */}
+        {/* Controls and Qualitative Waveform */}
         {isAvailable && (
-          <div className="p-4 rounded-xl bg-white border border-[#E5E0D4] space-y-3">
+          <div className="p-4 rounded-xl bg-white border border-[var(--satark-border)] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* Semantic Action Buttons */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {(status === 'ready' || status === 'complete') && (
                   <Button
                     variant="primary"
                     size="sm"
                     onClick={play}
                     aria-label="Play synthetic demonstration voice note"
-                    icon={<Play className="w-4 h-4 fill-current text-white" />}
+                    icon={<Play className="w-3.5 h-3.5 fill-current text-[var(--satark-signal-orange)]" />}
                   >
                     Play Voicenote
                   </Button>
@@ -157,7 +218,7 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
                       size="sm"
                       onClick={pause}
                       aria-label="Pause playback"
-                      icon={<Pause className="w-4 h-4" />}
+                      icon={<Pause className="w-3.5 h-3.5" />}
                     >
                       Pause
                     </Button>
@@ -166,7 +227,7 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
                       size="sm"
                       onClick={stop}
                       aria-label="Stop playback"
-                      icon={<Square className="w-3.5 h-3.5 fill-current" />}
+                      icon={<Square className="w-3 h-3 fill-current" />}
                     >
                       Stop
                     </Button>
@@ -189,7 +250,7 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
                       size="sm"
                       onClick={resume}
                       aria-label="Resume playback"
-                      icon={<Play className="w-4 h-4 fill-current text-white" />}
+                      icon={<Play className="w-3.5 h-3.5 fill-current text-[var(--satark-signal-orange)]" />}
                     >
                       Resume
                     </Button>
@@ -198,7 +259,7 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
                       size="sm"
                       onClick={stop}
                       aria-label="Stop playback"
-                      icon={<Square className="w-3.5 h-3.5 fill-current" />}
+                      icon={<Square className="w-3 h-3 fill-current" />}
                     >
                       Stop
                     </Button>
@@ -227,48 +288,46 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
                 )}
               </div>
 
-              {/* Accessible Status Announcement (aria-live region) */}
               <div className="flex items-center gap-2">
                 <span
                   role="status"
                   aria-live="polite"
-                  className="font-mono text-xs font-semibold text-[var(--satark-ink-secondary)]"
+                  className="font-mono text-xs font-semibold text-[var(--satark-ink-secondary)] tabular-nums"
                 >
                   Status: {statusLabel}
+                  {status === 'speaking' || status === 'paused' ? ` (${progressPercent}%)` : ''}
                 </span>
               </div>
             </div>
 
-            {/* Decorative Visual Playback Indicator (Qualitative only, not precise progress) */}
+            {/* Qualitative Waveform Bar Display */}
             <div
               role="img"
               aria-label="Visual playback indicator"
-              title="Visual playback indicator (Qualitative state display)"
-              className="h-10 flex items-center gap-1 px-3 bg-[var(--satark-paper-muted)]/50 rounded-lg overflow-hidden border border-[var(--satark-border-subtle)]"
+              title="Visual playback indicator"
+              className="h-10 flex items-center gap-1 px-3 bg-[var(--satark-paper-muted)]/60 rounded-lg overflow-hidden border border-[var(--satark-border-subtle)]"
             >
               {[
                 35, 50, 75, 40, 85, 70, 55, 80, 95, 65, 45, 60, 80, 90, 100, 75, 55, 35, 70, 80, 90,
                 60, 45, 65, 75, 90, 80, 55, 40, 50, 65, 80, 55, 35, 25,
-              ].map((height, idx) => {
-                const isSpeaking = status === 'speaking';
-                const isPaused = status === 'paused';
+              ].map((height, idx, arr) => {
+                const barPct = ((idx + 1) / arr.length) * 100;
+                const isActive = status === 'speaking' && barPct <= Math.max(progressPercent, 8);
+                const isPaused = status === 'paused' && barPct <= Math.max(progressPercent, 8);
                 return (
                   <div
                     key={idx}
                     style={{ height: `${height}%` }}
-                    className={`flex-1 rounded-full transition-all duration-300 ${
-                      isSpeaking
-                        ? 'bg-[var(--satark-signal-orange)] opacity-90'
+                    className={`flex-1 rounded-full transition-colors duration-200 ${
+                      isActive
+                        ? 'bg-[var(--satark-signal-orange)]'
                         : isPaused
-                          ? 'bg-[var(--satark-caution-amber)] opacity-60'
-                          : 'bg-[var(--satark-border-strong)]/40'
+                          ? 'bg-[var(--satark-caution-amber)]'
+                          : 'bg-[var(--satark-border-strong)]/45'
                     }`}
                   />
                 );
               })}
-            </div>
-            <div className="text-[10px] font-mono text-[var(--satark-ink-muted)] text-right">
-              Qualitative playback indicator &bull; Does not imply raw audio waveform
             </div>
           </div>
         )}
@@ -285,19 +344,16 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
             aria-label="Transcript of audio evidence note"
             className={`p-4 rounded-xl bg-white border text-xs sm:text-sm text-[var(--satark-ink)] leading-relaxed space-y-2 font-mono transition-all ${
               isFieldHighlighted
-                ? 'border-2 border-[var(--satark-signal-orange)] bg-[var(--satark-signal-orange-light)]/20 shadow-sm'
-                : 'border-[#E5E0D4]'
+                ? 'border-2 border-[var(--satark-signal-orange)] bg-[var(--satark-signal-orange-light)]/20'
+                : 'border-[var(--satark-border)]'
             }`}
           >
-            <p className="whitespace-pre-wrap">
-              {item.details.audioTranscript || 'Audio evidence artifact ingested. No transcript available.'}
-            </p>
+            <p className="whitespace-pre-wrap">{renderHighlightedTranscript()}</p>
 
-            {/* Progressive speech highlight marker (if boundary events triggered) */}
             {activeCharIndex !== null && status === 'speaking' && (
-              <div className="pt-2 text-[10px] text-[var(--satark-signal-orange)] font-mono flex items-center gap-1 border-t border-[var(--satark-border-subtle)]">
+              <div className="pt-2 text-[10px] text-[var(--satark-signal-orange-dark)] font-mono flex items-center gap-1.5 border-t border-[var(--satark-border-subtle)]">
                 <Volume2 className="w-3 h-3 animate-pulse" />
-                <span>Active speech reading in progress...</span>
+                <span>Active reading walkthrough in progress&hellip;</span>
               </div>
             )}
           </div>
@@ -309,14 +365,14 @@ export const AudioEvidenceView: React.FC<AudioEvidenceViewProps> = ({
         className={`p-3.5 rounded-lg border flex items-start gap-2.5 text-xs text-[var(--satark-ink)] transition-all ${
           isFieldHighlighted
             ? 'bg-[var(--satark-danger-light)] border-2 border-[var(--satark-danger)]'
-            : 'bg-[var(--satark-danger-light)] border-[var(--satark-danger-border)]'
+            : 'bg-[var(--satark-danger-light)]/80 border-[var(--satark-danger-border)]'
         }`}
       >
         <ShieldAlert className="w-4 h-4 text-[var(--satark-danger)] shrink-0 mt-0.5" />
-        <p>
-          <strong>Critical Coercion Pattern:</strong> Call isolation order ("Do not disconnect or
-          tell family") is the hallmark signature of Digital Arrest scams, engineered to prevent the
-          victim from seeking outside counsel.
+        <p className="leading-relaxed">
+          <strong>Coercion Signal:</strong> Demanding continuous call isolation (&ldquo;Do not
+          disconnect or inform family&rdquo;) is a classic Digital Arrest pressure tactic designed
+          to prevent independent verification.
         </p>
       </div>
     </div>

@@ -78,6 +78,7 @@ export const DIGITAL_ARREST_DEMO_FIXTURE: DemoFixtureData = {
       details: {
         sender: '+91 98110 99482',
         claimedAgency: 'National Security Services & Central Cyber Investigation Cell',
+        amount: '18,500 · Before 11:30 AM',
         urgencyLevel: 'critical',
         documentText:
           'FINAL WARNING: Case Ref #ND-4892/2026. A Non-Bailable Arrest Warrant has been registered against your Aadhaar/PAN for financial irregularities. You are under immediate Digital Arrest. Settle verification security bond of INR 18,500 before 11:30 AM to initiate clearance, otherwise physical dispatch team will arrive.',

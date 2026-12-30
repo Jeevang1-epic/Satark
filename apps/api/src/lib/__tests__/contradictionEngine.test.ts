@@ -3,7 +3,7 @@ import { evaluateDeterministicContradictions } from '../contradictionEngine.js';
 import type { StructuredExtractedEvidence, EvidenceItem } from '@satark/contracts';
 
 describe('Deterministic Contradiction Engine', () => {
-  it('triggers CLAIMED_ORG_PAYMENT_IDENTITY_MISMATCH when authority claims Delhi Police and beneficiary is private individual', () => {
+  it('triggers CLAIMED_ORG_PAYMENT_IDENTITY_MISMATCH and PAYMENT_DEADLINE_COERCION on digital arrest scam claims', () => {
     const extracted: StructuredExtractedEvidence = {
       claimedOrganizations: ['Delhi Police Cyber Crime Branch'],
       claimedPersons: ['DSP Ramesh Sharma'],
@@ -16,13 +16,15 @@ describe('Deterministic Contradiction Engine', () => {
       statedAuthority: 'Section 144 Notice',
       summary: 'Caller demands immediate payment to personal UPI under threat of arrest.',
       unknowns: [],
+      artifactExcerpts: [],
     };
 
     const evidenceItems: EvidenceItem[] = [
       {
         id: '11111111-1111-1111-1111-111111111111',
-        caseId: '00000000-0000-0000-0000-000000000000',
+        caseId: '00000000-0000-4000-8000-000000000000',
         kind: 'text',
+        modality: 'text',
         originalName: 'whatsapp_notice.txt',
         mimeType: 'text/plain',
         byteSize: 1024,
@@ -31,8 +33,9 @@ describe('Deterministic Contradiction Engine', () => {
       },
       {
         id: '22222222-2222-2222-2222-222222222222',
-        caseId: '00000000-0000-0000-0000-000000000000',
+        caseId: '00000000-0000-4000-8000-000000000000',
         kind: 'qr',
+        modality: 'qr',
         originalName: 'payment_qr.png',
         mimeType: 'image/png',
         byteSize: 2048,
@@ -44,15 +47,21 @@ describe('Deterministic Contradiction Engine', () => {
 
     const contradictions = evaluateDeterministicContradictions(extracted, evidenceItems);
 
-    expect(contradictions).toHaveLength(1);
-    const rule = contradictions[0]!;
-    expect(rule.ruleCode).toBe('CLAIMED_ORG_PAYMENT_IDENTITY_MISMATCH');
-    expect(rule.severity).toBe('critical');
-    expect(rule.explanation).toContain(
+    expect(contradictions.length).toBeGreaterThanOrEqual(2);
+    const identityRule = contradictions.find(
+      (c) => c.ruleCode === 'CLAIMED_ORG_PAYMENT_IDENTITY_MISMATCH',
+    );
+    expect(identityRule).toBeDefined();
+    expect(identityRule!.severity).toBe('critical');
+    expect(identityRule!.explanation).toContain(
       'The claimed authority and payment beneficiary do not match',
     );
-    expect(rule.leftRef?.evidenceId).toBe('11111111-1111-1111-1111-111111111111');
-    expect(rule.rightRef?.evidenceId).toBe('22222222-2222-2222-2222-222222222222');
+    expect(identityRule!.leftRef?.evidenceId).toBe('11111111-1111-1111-1111-111111111111');
+    expect(identityRule!.rightRef?.evidenceId).toBe('22222222-2222-2222-2222-222222222222');
+
+    const coercionRule = contradictions.find((c) => c.ruleCode === 'PAYMENT_DEADLINE_COERCION');
+    expect(coercionRule).toBeDefined();
+    expect(coercionRule!.severity).toBe('high');
   });
 
   it('does not trigger mismatch when no authority is claimed or payment beneficiary is absent', () => {
@@ -68,6 +77,7 @@ describe('Deterministic Contradiction Engine', () => {
       statedAuthority: null,
       summary: 'General inquiry with no demands.',
       unknowns: [],
+      artifactExcerpts: [],
     };
 
     const evidenceItems: EvidenceItem[] = [];

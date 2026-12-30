@@ -1,5 +1,6 @@
 @import '@fontsource/newsreader/400.css';
 @import '@fontsource/newsreader/400-italic.css';
+@import '@fontsource/newsreader/500.css';
 @import '@fontsource/newsreader/600.css';
 @import '@fontsource/newsreader/700.css';
 @import '@fontsource/inter/400.css';
@@ -13,55 +14,60 @@
 @import '@fontsource/caveat/700.css';
 
 :root {
-  /* Canvas and Paper Surfaces */
-  --satark-canvas: #f5f0e6;
-  --satark-canvas-subtle: #ede6d8;
-  --satark-paper-elevated: #fbf8f1;
+  /* Layout Geometry */
+  --satark-header-height: 4rem;
+
+  /* Archival Paper Surfaces */
+  --satark-canvas: #f6f1e7;
+  --satark-canvas-subtle: #efe8da;
+  --satark-paper-elevated: #fbf8f2;
   --satark-paper-pure: #ffffff;
-  --satark-paper-muted: #f0ebe0;
+  --satark-paper-muted: #f2ece0;
 
   /* Ink & Typography */
-  --satark-ink: #171714;
-  --satark-ink-secondary: #4a4843;
-  --satark-ink-muted: #78756d;
-  --satark-ink-faint: #a8a49a;
+  --satark-ink: #171614;
+  --satark-ink-secondary: #4c4942;
+  --satark-ink-muted: #767166;
+  --satark-ink-faint: #a39d91;
 
-  /* Borders & Dividers */
-  --satark-border: #d9d1c3;
-  --satark-border-subtle: #e6dfd3;
-  --satark-border-strong: #b8ad9b;
+  /* Warm Hairlines & Dividers */
+  --satark-border: #ddd4c4;
+  --satark-border-subtle: #e9e2d5;
+  --satark-border-strong: #bfb39f;
 
   /* Semantic Accent Palette */
-  --satark-signal-orange: #d95e1f;
-  --satark-signal-orange-light: #fbeee7;
-  --satark-signal-orange-border: #f2ba9d;
+  --satark-signal-orange: #c84b1a;
+  --satark-signal-orange-dark: #9a3610;
+  --satark-signal-orange-light: #fdf2ec;
+  --satark-signal-orange-border: #ebb9a2;
 
-  --satark-trust-blue: #3569b7;
-  --satark-trust-blue-light: #edf3fb;
-  --satark-trust-blue-border: #acc8ef;
+  --satark-trust-blue: #2e5fa8;
+  --satark-trust-blue-light: #eef4fb;
+  --satark-trust-blue-border: #b5cde9;
 
-  --satark-caution-amber: #b97816;
-  --satark-caution-amber-light: #fcf4e8;
-  --satark-caution-amber-border: #e6ca9d;
+  --satark-caution-amber: #b47214;
+  --satark-caution-amber-light: #fcf5e8;
+  --satark-caution-amber-border: #e5c99a;
 
-  --satark-verified-green: #3d7b58;
-  --satark-verified-green-light: #edf6f1;
-  --satark-verified-green-border: #a9d4bd;
+  --satark-verified-green: #2f6e4e;
+  --satark-verified-green-light: #edf6f0;
+  --satark-verified-green-border: #abd3be;
 
-  --satark-danger: #b94b3f;
-  --satark-danger-light: #fbeeed;
-  --satark-danger-border: #f0b7b1;
+  --satark-danger: #b43c32;
+  --satark-danger-light: #fbeceb;
+  --satark-danger-border: #ebb9b4;
 
   --satark-highlight: #fee79a;
 
   /* Font Families */
-  --font-serif: 'Newsreader', Georgia, serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-handwriting: 'Caveat', cursive;
 
-  /* Durations & Timing */
+  /* Motion Timing */
   --duration-fast: 140ms;
   --duration-base: 240ms;
   --duration-slow: 480ms;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }

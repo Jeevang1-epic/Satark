@@ -18,6 +18,7 @@
   --color-quiet-border-strong: var(--satark-border-strong);
 
   --color-signal-orange: var(--satark-signal-orange);
+  --color-signal-orange-dark: var(--satark-signal-orange-dark);
   --color-signal-orange-light: var(--satark-signal-orange-light);
   --color-signal-orange-border: var(--satark-signal-orange-border);
 
@@ -46,6 +47,11 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: calc(var(--satark-header-height) + 1.5rem);
+    background-color: var(--satark-canvas);
+  }
+
   * {
     border-color: var(--satark-border-subtle);
   }
@@ -69,34 +75,106 @@
   }
 }
 
-/* Custom Paper Surface Utilities */
-.paper-card {
-  background-color: var(--satark-paper-elevated);
-  border: 1px solid var(--satark-border);
-  box-shadow:
-    0 1px 3px rgba(23, 23, 20, 0.04),
-    0 4px 12px rgba(23, 23, 20, 0.02);
-  border-radius: 0.75rem;
+/* State-aware sticky header enhancement (Modern Web Guidance) */
+.satark-header-shell {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  container-type: scroll-state;
+  container-name: satark-site-header;
 }
 
-.paper-sheet {
-  background-color: var(--satark-paper-pure);
-  border: 1px solid var(--satark-border-subtle);
-  box-shadow:
-    0 2px 8px rgba(23, 23, 20, 0.06),
-    0 12px 24px rgba(23, 23, 20, 0.04);
-  border-radius: 0.5rem;
+.satark-header-bar {
+  background-color: color-mix(in srgb, var(--satark-canvas) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--satark-border);
+  transition:
+    background-color var(--duration-base) var(--ease-editorial),
+    box-shadow var(--duration-base) var(--ease-editorial),
+    border-color var(--duration-base) var(--ease-editorial);
 }
 
+@container satark-site-header scroll-state(stuck: top) {
+  .satark-header-bar {
+    background-color: color-mix(in srgb, var(--satark-paper-elevated) 96%, transparent);
+    box-shadow: 0 4px 18px rgba(23, 22, 20, 0.06);
+    border-bottom-color: var(--satark-border-strong);
+  }
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog.satark-dialog {
+  margin: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  max-width: min(52rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 3rem);
+  width: 100%;
+  overflow: visible;
+}
+
+dialog.satark-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.satark-dialog::backdrop {
+  background: rgba(23, 22, 20, 0.52);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Mobile navigation drawer dialog */
+dialog.satark-drawer {
+  inset: 0;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  width: min(21rem, 86vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: var(--satark-paper-elevated);
+  color: var(--satark-ink);
+  box-shadow: -12px 0 36px rgba(23, 22, 20, 0.16);
+}
+
+dialog.satark-drawer:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.satark-drawer::backdrop {
+  background: rgba(23, 22, 20, 0.45);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Subtle archival paper grain */
+.paper-grain-bg {
+  background-image: radial-gradient(rgba(23, 22, 20, 0.045) 0.75px, transparent 0.75px);
+  background-size: 18px 18px;
+}
+
+/* Scrollbar polish for horizontal tables & panels */
+.satark-scroll-x {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--satark-border-strong) transparent;
+}
+
+.satark-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--satark-border-strong) transparent;
+}
+
+/* Editorial typography helpers */
 .paper-highlight {
-  background-color: rgba(254, 231, 154, 0.45);
-  padding: 0.1rem 0.35rem;
+  background-color: rgba(254, 231, 154, 0.55);
+  padding: 0.08rem 0.3rem;
   border-radius: 0.25rem;
   font-weight: 500;
-}
-
-.ink-border-b {
-  border-bottom: 1.5px solid var(--satark-ink);
 }
 
 .font-editorial {
@@ -109,4 +187,42 @@
 
 .font-code {
   font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dedicated print layout for Evidence Dossier */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #171614 !important;
+  }
+
+  .satark-header-shell,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  dialog.satark-dialog {
+    position: static !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  dialog.satark-dialog::backdrop {
+    display: none !important;
+  }
+
+  .satark-dossier-sheet {
+    box-shadow: none !important;
+    border: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
 }
