@@ -3,7 +3,7 @@
 [![CI](https://github.com/Jeevang1-epic/Satark/actions/workflows/ci.yml/badge.svg)](https://github.com/Jeevang1-epic/Satark/actions/workflows/ci.yml)
 [![Node Version](https://img.shields.io/badge/node-24_LTS-green.svg)](https://nodejs.org)
 [![Theme](https://img.shields.io/badge/Theme-AI_Security%2C_Privacy_%26_Trust-orange.svg)](#)
-[![Team](https://img.shields.io/badge/Team-P--Well-blue.svg)](#)
+[![Team](https://img.shields.io/badge/Team-Nothing-blue.svg)](#)
 
 > **“Fraud arrives as a convincing story. Satark checks whether the evidence agrees.”**
 
@@ -107,4 +107,4 @@ npm run build
 
 ## License
 
-Proprietary — Developed for Hackathon Submission by **Team P-Well**.
+Proprietary — Developed for Hackathon Submission by **Team Nothing**.
