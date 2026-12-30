@@ -79,9 +79,9 @@ export function CheckPage() {
   const [createdCaseId, setCreatedCaseId] = useState<string | null>(null);
   const [uploadedEvidenceIds, setUploadedEvidenceIds] = useState<Set<string>>(new Set());
 
-  // Storage / Auth Mode (Zero-Retention Ephemeral works out-of-the-box without blocking on Supabase!)
+  // Storage / Auth Mode (Zero-Retention Ephemeral works immediately without pinging Supabase on mount)
   const [ingestionMode, setIngestionMode] = useState<IngestionMode>('ephemeral');
-  const [vaultStatus, setVaultStatus] = useState<'checking' | 'ready' | 'unavailable'>('checking');
+  const [vaultStatus, setVaultStatus] = useState<'idle' | 'checking' | 'ready' | 'unavailable'>('idle');
   const [vaultReason, setVaultReason] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -105,12 +105,9 @@ export function CheckPage() {
     } else {
       setUserId(res.userId);
       setVaultStatus('ready');
+      setIngestionMode('vault');
     }
   }, []);
-
-  useEffect(() => {
-    void checkVaultSession();
-  }, [checkVaultSession]);
 
   // Queue statistics
   const totalBytes = evidenceQueue.reduce((sum, item) => sum + item.file.size, 0);
@@ -476,17 +473,19 @@ export function CheckPage() {
                   void checkVaultSession();
                 }
               }}
-              disabled={isProcessing || vaultStatus === 'unavailable'}
+              disabled={isProcessing || vaultStatus === 'checking'}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap inline-flex items-center gap-1.5 ${
                 ingestionMode === 'vault'
                   ? 'bg-[var(--satark-paper-pure)] text-[var(--satark-ink)] shadow-xs border border-[var(--satark-border)] cursor-pointer'
-                  : vaultStatus === 'unavailable'
-                    ? 'text-[var(--satark-ink-faint)] cursor-not-allowed'
-                    : 'text-[var(--satark-ink-muted)] hover:text-[var(--satark-ink)] cursor-pointer'
+                  : 'text-[var(--satark-ink-muted)] hover:text-[var(--satark-ink)] cursor-pointer'
               }`}
             >
-              <Database className="w-3.5 h-3.5" />
-              <span>Private Vault</span>
+              {vaultStatus === 'checking' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Database className="w-3.5 h-3.5" />
+              )}
+              <span>{vaultStatus === 'checking' ? 'Connecting...' : 'Private Vault'}</span>
             </button>
           </div>
         </div>
