@@ -71,6 +71,7 @@ export function useSpeechSynthesis({
   const isIntentionalCancelRef = useRef<boolean>(false);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const walkthroughCursorRef = useRef<number>(0);
   const speakStartedAtRef = useRef<number>(0);
   const modeRef = useRef<PlaybackMode>('speech');
@@ -87,6 +88,10 @@ export function useSpeechSynthesis({
     if (timerRef.current !== null) {
       clearInterval(timerRef.current);
       timerRef.current = null;
+    }
+    if (startWatchdogRef.current !== null) {
+      clearTimeout(startWatchdogRef.current);
+      startWatchdogRef.current = null;
     }
   }, []);
 
@@ -265,7 +270,14 @@ export function useSpeechSynthesis({
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
 
+      const isJsdom =
+        typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+
       utterance.onstart = () => {
+        if (startWatchdogRef.current !== null) {
+          clearTimeout(startWatchdogRef.current);
+          startWatchdogRef.current = null;
+        }
         speakStartedAtRef.current = Date.now();
         setStatus('speaking');
       };
@@ -278,10 +290,11 @@ export function useSpeechSynthesis({
         setStatus('speaking');
       };
 
-      const isJsdom =
-        typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
-
       utterance.onend = () => {
+        if (startWatchdogRef.current !== null) {
+          clearTimeout(startWatchdogRef.current);
+          startWatchdogRef.current = null;
+        }
         const elapsedMs = Date.now() - speakStartedAtRef.current;
         utteranceRef.current = null;
         setActiveCharIndex(null);
@@ -299,6 +312,10 @@ export function useSpeechSynthesis({
       };
 
       utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
+        if (startWatchdogRef.current !== null) {
+          clearTimeout(startWatchdogRef.current);
+          startWatchdogRef.current = null;
+        }
         utteranceRef.current = null;
         setActiveCharIndex(null);
         setActiveCharLength(null);
@@ -341,6 +358,18 @@ export function useSpeechSynthesis({
 
       utteranceRef.current = utterance;
       window.speechSynthesis.speak(utterance);
+
+      // Watchdog: if the browser speech queue hangs silently without firing onstart within 450ms,
+      // cancel the hung utterance and transition smoothly to the interactive timed walkthrough.
+      if (!isJsdom) {
+        startWatchdogRef.current = setTimeout(() => {
+          startWatchdogRef.current = null;
+          if (utteranceRef.current === utterance) {
+            cancelUtterance(true);
+            startTimedWalkthrough(0);
+          }
+        }, 450);
+      }
     } catch {
       setStatus('error');
     }
