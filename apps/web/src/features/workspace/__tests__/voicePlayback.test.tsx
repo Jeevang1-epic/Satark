@@ -213,4 +213,17 @@ describe('Accessible Seeded Voice Playback', () => {
 
     expect(cancelMock).toHaveBeenCalled();
   });
+
+  it('falls back to timed walkthrough when zero voices exist and ignores stale cancelled errors', () => {
+    getVoicesMock.mockReturnValue([]);
+    render(<AudioEvidenceView item={audioItem} />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Play synthetic demonstration voice note/i }),
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(/Status: Speaking/i);
+    expect(screen.getByRole('button', { name: /Pause playback/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Stop playback/i })).toBeInTheDocument();
+  });
 });

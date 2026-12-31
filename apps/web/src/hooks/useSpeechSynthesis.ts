@@ -215,6 +215,17 @@ export function useSpeechSynthesis({
   const cancelUtterance = useCallback(
     (isIntentional = true) => {
       clearWalkthroughTimer();
+      const active = utteranceRef.current;
+      if (active) {
+        active.onstart = null;
+        active.onpause = null;
+        active.onresume = null;
+        active.onend = null;
+        active.onerror = null;
+        active.onboundary = null;
+      }
+      utteranceRef.current = null;
+
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
       isIntentionalCancelRef.current = isIntentional;
@@ -223,7 +234,6 @@ export function useSpeechSynthesis({
       } catch {
         // Ignore cancellation failures
       }
-      utteranceRef.current = null;
       setActiveCharIndex(null);
       setActiveCharLength(null);
     },
@@ -272,8 +282,11 @@ export function useSpeechSynthesis({
 
       const isJsdom =
         typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+      let hasStarted = false;
 
       utterance.onstart = () => {
+        if (utteranceRef.current !== utterance) return;
+        hasStarted = true;
         if (startWatchdogRef.current !== null) {
           clearTimeout(startWatchdogRef.current);
           startWatchdogRef.current = null;
@@ -283,14 +296,17 @@ export function useSpeechSynthesis({
       };
 
       utterance.onpause = () => {
+        if (utteranceRef.current !== utterance) return;
         setStatus('paused');
       };
 
       utterance.onresume = () => {
+        if (utteranceRef.current !== utterance) return;
         setStatus('speaking');
       };
 
       utterance.onend = () => {
+        if (utteranceRef.current !== utterance) return;
         if (startWatchdogRef.current !== null) {
           clearTimeout(startWatchdogRef.current);
           startWatchdogRef.current = null;
@@ -312,6 +328,7 @@ export function useSpeechSynthesis({
       };
 
       utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
+        if (utteranceRef.current !== utterance) return;
         if (startWatchdogRef.current !== null) {
           clearTimeout(startWatchdogRef.current);
           startWatchdogRef.current = null;
@@ -320,11 +337,17 @@ export function useSpeechSynthesis({
         setActiveCharIndex(null);
         setActiveCharLength(null);
 
-        if (
-          isIntentionalCancelRef.current ||
-          event.error === 'interrupted' ||
-          event.error === 'canceled'
-        ) {
+        if (isIntentionalCancelRef.current) {
+          setStatus('ready');
+          return;
+        }
+
+        if (!isJsdom && !hasStarted) {
+          startTimedWalkthrough(0);
+          return;
+        }
+
+        if (event.error === 'interrupted' || event.error === 'canceled') {
           setStatus('ready');
           return;
         }
@@ -343,6 +366,7 @@ export function useSpeechSynthesis({
       };
 
       utterance.onboundary = (event: SpeechSynthesisEvent) => {
+        if (utteranceRef.current !== utterance) return;
         if (typeof event.charIndex === 'number') {
           setActiveCharIndex(event.charIndex);
           if (text.length > 0) {
