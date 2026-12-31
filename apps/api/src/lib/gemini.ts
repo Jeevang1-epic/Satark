@@ -94,7 +94,7 @@ const EXTRACTION_RESPONSE_SCHEMA = {
 
 function getCandidateModels(): string[] {
   const configured = env.GEMINI_MODEL?.trim();
-  const defaults = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'];
+  const defaults = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
   const ordered = configured ? [configured, ...defaults] : defaults;
   return Array.from(new Set(ordered));
 }
@@ -106,7 +106,17 @@ function isModelFallbackableError(err: unknown): boolean {
     msg.includes('not found') ||
     msg.includes('is not supported') ||
     msg.includes('deprecated') ||
-    msg.includes('retired')
+    msg.includes('retired') ||
+    msg.includes('429') ||
+    msg.includes('503') ||
+    msg.includes('504') ||
+    msg.includes('408') ||
+    msg.includes('quota') ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('unavailable') ||
+    msg.includes('overloaded') ||
+    msg.includes('timeout') ||
+    msg.includes('aborted')
   );
 }
 
@@ -118,7 +128,15 @@ export async function runGeminiExtraction(
     throw new Error('Gemini API is not configured. Missing GEMINI_API_KEY environment variable.');
   }
 
-  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY! });
+  const ai = new GoogleGenAI({
+    apiKey: env.GEMINI_API_KEY!,
+    httpOptions: {
+      timeout: 10_000,
+      retryOptions: {
+        attempts: 1,
+      },
+    },
+  });
 
   const systemInstruction = `You are the forensic extraction engine of Satark (Multimodal Fraud Evidence Intelligence OS).
 Your task is to objectively extract factual assertions, entities, identities, payment requests, coercive language, and stated authorities directly from the provided evidence artifacts.
@@ -188,6 +206,7 @@ Return ONLY a valid JSON object matching the schema.`;
           systemInstruction,
           responseMimeType: 'application/json',
           responseSchema: EXTRACTION_RESPONSE_SCHEMA,
+          abortSignal: AbortSignal.timeout(10_000),
         },
       });
 

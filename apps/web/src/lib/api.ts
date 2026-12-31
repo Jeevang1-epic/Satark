@@ -135,6 +135,10 @@ export async function analyzeEphemeralCase(
   const res = await fetch(`${API_BASE}/cases/analyze-ephemeral`, {
     method: 'POST',
     body: formData,
+    signal:
+      typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+        ? AbortSignal.timeout(28_000)
+        : null,
   });
 
   return handleResponse<EphemeralAnalysisResponse>(res);
